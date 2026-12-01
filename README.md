@@ -2,7 +2,7 @@
 MetaICU builds hourly ICU grids from AmsterdamUMCdb and MIMIC-IV. It can also convert AmsterdamUMCdb records into pre-MEDS, MEDS-like events and tokenized timelines.
 ## TTE-JEPA feature list
 Use [tte_jepa_features.csv](src/metaicu/common/grid/data/tte_jepa_features.csv) for the final model-input inventory. Its 129 logical features match the paper's appendix and the exported hourly-grid schema. The accompanying [feature schema](src/metaicu/common/grid/data/feature_schema.json), [categorical encoding](src/metaicu/common/grid/data/categorical_encoding.csv) and [TTE target list](src/metaicu/common/grid/data/tte_targets.json) specify the physical columns, categories and supervision subset.
-The original [ICareFM Table S3 list](src/metaicu/common/grid/data/icarefm_table_s3_features.csv) is retained for source-candidate matching; it is not the final TTE-JEPA feature list. See the [runbook](docs/user_runbook.md#tte-jepa-feature-contract) for the changes and source mappings.
+The original [ICareFM Table S3 list](src/metaicu/common/grid/data/icarefm_table_s3_features.csv) is retained for source-candidate matching; it is not the final TTE-JEPA feature list.
 ## Build an hourly grid
 From a clone of this repository, use [uv](https://docs.astral.sh/uv/) to install the locked environment. Set `paths.parent_dir` to a workspace containing your input data under `data/raw/`. The [runbook](docs/user_runbook.md#grid-dataset) describes the expected source files and path overrides.
 ```bash
