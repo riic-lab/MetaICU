@@ -1,0 +1,1030 @@
+{
+  "abx": {
+    "physical_columns": [
+      "abx"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "adh": {
+    "physical_columns": [
+      "adh"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "U/min"
+  },
+  "adh_ind": {
+    "physical_columns": [
+      "adh_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "adm_origin": {
+    "physical_columns": [
+      "adm_origin__ed",
+      "adm_origin__icu_ccu",
+      "adm_origin__other",
+      "adm_origin__transferred",
+      "adm_origin__missing"
+    ],
+    "reconstruction_type": "static_categorical",
+    "target_unit": "categorical"
+  },
+  "adm_urgency": {
+    "physical_columns": [
+      "adm_urgency__elective",
+      "adm_urgency__emergency",
+      "adm_urgency__missing"
+    ],
+    "reconstruction_type": "static_categorical",
+    "target_unit": "categorical"
+  },
+  "age": {
+    "physical_columns": [
+      "age_scaled"
+    ],
+    "reconstruction_type": "static_numeric",
+    "target_unit": "years"
+  },
+  "airway": {
+    "physical_columns": [
+      "airway__CPAP_NIV",
+      "airway__Endotracheal_tube",
+      "airway__No_artificial_airway_low_flow_O2",
+      "airway__Tracheostomy",
+      "airway__missing"
+    ],
+    "reconstruction_type": "categorical",
+    "target_unit": "categorical"
+  },
+  "alb": {
+    "physical_columns": [
+      "alb"
+    ],
+    "presence_mask_column": "alb__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "g/dL"
+  },
+  "alp": {
+    "physical_columns": [
+      "alp"
+    ],
+    "presence_mask_column": "alp__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "IU/L"
+  },
+  "alt": {
+    "physical_columns": [
+      "alt"
+    ],
+    "presence_mask_column": "alt__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "IU/L"
+  },
+  "amm": {
+    "physical_columns": [
+      "amm"
+    ],
+    "presence_mask_column": "amm__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "umol/L"
+  },
+  "amyl": {
+    "physical_columns": [
+      "amyl"
+    ],
+    "presence_mask_column": "amyl__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "U/L"
+  },
+  "anti_arrhythm": {
+    "physical_columns": [
+      "anti_arrhythm"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "anti_coag": {
+    "physical_columns": [
+      "anti_coag"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "anti_delir": {
+    "physical_columns": [
+      "anti_delir"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "ast": {
+    "physical_columns": [
+      "ast"
+    ],
+    "presence_mask_column": "ast__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "IU/L"
+  },
+  "basos": {
+    "physical_columns": [
+      "basos"
+    ],
+    "presence_mask_column": "basos__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "be": {
+    "physical_columns": [
+      "be"
+    ],
+    "presence_mask_column": "be__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmol/l"
+  },
+  "benzdia": {
+    "physical_columns": [
+      "benzdia"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "mg/h"
+  },
+  "benzdia_ind": {
+    "physical_columns": [
+      "benzdia_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "bicar": {
+    "physical_columns": [
+      "bicar"
+    ],
+    "presence_mask_column": "bicar__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmol/l"
+  },
+  "bili": {
+    "physical_columns": [
+      "bili"
+    ],
+    "presence_mask_column": "bili__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mg/dL"
+  },
+  "bili_dir": {
+    "physical_columns": [
+      "bili_dir"
+    ],
+    "presence_mask_column": "bili_dir__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mg/dL"
+  },
+  "bnd": {
+    "physical_columns": [
+      "bnd"
+    ],
+    "presence_mask_column": "bnd__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "bun": {
+    "physical_columns": [
+      "bun"
+    ],
+    "presence_mask_column": "bun__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mg/dL"
+  },
+  "ca": {
+    "physical_columns": [
+      "ca"
+    ],
+    "presence_mask_column": "ca__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mg/dL"
+  },
+  "cai": {
+    "physical_columns": [
+      "cai"
+    ],
+    "presence_mask_column": "cai__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmol/L"
+  },
+  "ck": {
+    "physical_columns": [
+      "ck"
+    ],
+    "presence_mask_column": "ck__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "IU/L"
+  },
+  "ckmb": {
+    "physical_columns": [
+      "ckmb"
+    ],
+    "presence_mask_column": "ckmb__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "ng/mL"
+  },
+  "cl": {
+    "physical_columns": [
+      "cl"
+    ],
+    "presence_mask_column": "cl__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmol/l"
+  },
+  "cout": {
+    "physical_columns": [
+      "cout"
+    ],
+    "presence_mask_column": "cout__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "l/min"
+  },
+  "crea": {
+    "physical_columns": [
+      "crea"
+    ],
+    "presence_mask_column": "crea__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mg/dL"
+  },
+  "crp": {
+    "physical_columns": [
+      "crp"
+    ],
+    "presence_mask_column": "crp__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mg/L"
+  },
+  "cvp": {
+    "physical_columns": [
+      "cvp"
+    ],
+    "presence_mask_column": "cvp__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "dbp": {
+    "physical_columns": [
+      "dbp"
+    ],
+    "presence_mask_column": "dbp__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "dobu": {
+    "physical_columns": [
+      "dobu"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "mcg/min"
+  },
+  "dobu_ind": {
+    "physical_columns": [
+      "dobu_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "dopa": {
+    "physical_columns": [
+      "dopa"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "mcg/min"
+  },
+  "dopa_ind": {
+    "physical_columns": [
+      "dopa_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "dpap": {
+    "physical_columns": [
+      "dpap"
+    ],
+    "presence_mask_column": "dpap__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "egcs": {
+    "physical_columns": [
+      "egcs__E1_None",
+      "egcs__E2_To_pain",
+      "egcs__E3_To_speech",
+      "egcs__E4_Spontaneous",
+      "egcs__missing"
+    ],
+    "reconstruction_type": "categorical",
+    "target_unit": "categorical"
+  },
+  "eos": {
+    "physical_columns": [
+      "eos"
+    ],
+    "presence_mask_column": "eos__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "epi": {
+    "physical_columns": [
+      "epi"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "mcg/min"
+  },
+  "epi_ind": {
+    "physical_columns": [
+      "epi_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "esr": {
+    "physical_columns": [
+      "esr"
+    ],
+    "presence_mask_column": "esr__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mm/hr"
+  },
+  "etco2": {
+    "physical_columns": [
+      "etco2"
+    ],
+    "presence_mask_column": "etco2__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "ethnic": {
+    "physical_columns": [
+      "ethnic__ASIAN",
+      "ethnic__BLACK",
+      "ethnic__HISPANIC_LATINO",
+      "ethnic__OTHER",
+      "ethnic__WHITE",
+      "ethnic__missing"
+    ],
+    "reconstruction_type": "static_categorical",
+    "target_unit": "categorical"
+  },
+  "ffp": {
+    "physical_columns": [
+      "ffp"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "fgn": {
+    "physical_columns": [
+      "fgn"
+    ],
+    "presence_mask_column": "fgn__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mg/dL"
+  },
+  "fio2": {
+    "physical_columns": [
+      "fio2"
+    ],
+    "presence_mask_column": "fio2__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "fluid": {
+    "physical_columns": [
+      "fluid"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "glu": {
+    "physical_columns": [
+      "glu"
+    ],
+    "presence_mask_column": "glu__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mg/dL"
+  },
+  "hba1c": {
+    "physical_columns": [
+      "hba1c"
+    ],
+    "presence_mask_column": "hba1c__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "hbco": {
+    "physical_columns": [
+      "hbco"
+    ],
+    "presence_mask_column": "hbco__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "hct": {
+    "physical_columns": [
+      "hct"
+    ],
+    "presence_mask_column": "hct__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "height": {
+    "physical_columns": [
+      "height_scaled"
+    ],
+    "reconstruction_type": "static_numeric",
+    "target_unit": "cm"
+  },
+  "hep": {
+    "physical_columns": [
+      "hep"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "U/h"
+  },
+  "hep_ind": {
+    "physical_columns": [
+      "hep_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "hgb": {
+    "physical_columns": [
+      "hgb"
+    ],
+    "presence_mask_column": "hgb__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "g/dL"
+  },
+  "hr": {
+    "physical_columns": [
+      "hr"
+    ],
+    "presence_mask_column": "hr__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "bpm"
+  },
+  "icp": {
+    "physical_columns": [
+      "icp"
+    ],
+    "presence_mask_column": "icp__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "inf_alb": {
+    "physical_columns": [
+      "inf_alb"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "inf_rbc": {
+    "physical_columns": [
+      "inf_rbc"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "inr_pt": {
+    "physical_columns": [
+      "inr_pt"
+    ],
+    "presence_mask_column": "inr_pt__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "INR"
+  },
+  "ins_ind": {
+    "physical_columns": [
+      "ins_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "k": {
+    "physical_columns": [
+      "k"
+    ],
+    "presence_mask_column": "k__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmol/l"
+  },
+  "lact": {
+    "physical_columns": [
+      "lact"
+    ],
+    "presence_mask_column": "lact__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmol/L"
+  },
+  "lip": {
+    "physical_columns": [
+      "lip"
+    ],
+    "presence_mask_column": "lip__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "U/L"
+  },
+  "loop_diur": {
+    "physical_columns": [
+      "loop_diur"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "mg/h"
+  },
+  "loop_diur_ind": {
+    "physical_columns": [
+      "loop_diur_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "lymph": {
+    "physical_columns": [
+      "lymph"
+    ],
+    "presence_mask_column": "lymph__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "map": {
+    "physical_columns": [
+      "map"
+    ],
+    "presence_mask_column": "map__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "methb": {
+    "physical_columns": [
+      "methb"
+    ],
+    "presence_mask_column": "methb__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "mg": {
+    "physical_columns": [
+      "mg"
+    ],
+    "presence_mask_column": "mg__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mg/dL"
+  },
+  "mgcs": {
+    "physical_columns": [
+      "mgcs__M1_None",
+      "mgcs__M2_Extension",
+      "mgcs__M3_Abnormal_flexion",
+      "mgcs__M4_Withdraws_from_pain",
+      "mgcs__M5_Localizes_pain",
+      "mgcs__M6_Obeys_commands",
+      "mgcs__missing"
+    ],
+    "reconstruction_type": "categorical",
+    "target_unit": "categorical"
+  },
+  "milrin": {
+    "physical_columns": [
+      "milrin"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "mcg/min"
+  },
+  "milrin_ind": {
+    "physical_columns": [
+      "milrin_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "mpap": {
+    "physical_columns": [
+      "mpap"
+    ],
+    "presence_mask_column": "mpap__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "na": {
+    "physical_columns": [
+      "na"
+    ],
+    "presence_mask_column": "na__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmol/l"
+  },
+  "neut": {
+    "physical_columns": [
+      "neut"
+    ],
+    "presence_mask_column": "neut__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "nonop_pain": {
+    "physical_columns": [
+      "nonop_pain"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "norepi": {
+    "physical_columns": [
+      "norepi"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "mcg/min"
+  },
+  "norepi_ind": {
+    "physical_columns": [
+      "norepi_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "op_pain": {
+    "physical_columns": [
+      "op_pain"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "oth_diur": {
+    "physical_columns": [
+      "oth_diur"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "paral": {
+    "physical_columns": [
+      "paral"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "pco2": {
+    "physical_columns": [
+      "pco2"
+    ],
+    "presence_mask_column": "pco2__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "pcwp": {
+    "physical_columns": [
+      "pcwp"
+    ],
+    "presence_mask_column": "pcwp__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "peak": {
+    "physical_columns": [
+      "peak"
+    ],
+    "presence_mask_column": "peak__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "cmH2O"
+  },
+  "peep": {
+    "physical_columns": [
+      "peep"
+    ],
+    "presence_mask_column": "peep__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "cmH2O"
+  },
+  "pf_ratio": {
+    "derived_from": [
+      "po2",
+      "fio2"
+    ],
+    "physical_columns": [
+      "pf_ratio"
+    ],
+    "presence_mask_column": "pf_ratio__observed",
+    "reconstruction_type": "derived_tte_target",
+    "target_unit": "mmHg"
+  },
+  "ph": {
+    "physical_columns": [
+      "ph"
+    ],
+    "presence_mask_column": "ph__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "pH"
+  },
+  "phos": {
+    "physical_columns": [
+      "phos"
+    ],
+    "presence_mask_column": "phos__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mg/dL"
+  },
+  "plat": {
+    "physical_columns": [
+      "plat"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "plateau": {
+    "physical_columns": [
+      "plateau"
+    ],
+    "presence_mask_column": "plateau__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "cmH2O"
+  },
+  "plt": {
+    "physical_columns": [
+      "plt"
+    ],
+    "presence_mask_column": "plt__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "G/l"
+  },
+  "po2": {
+    "physical_columns": [
+      "po2"
+    ],
+    "presence_mask_column": "po2__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "prop": {
+    "physical_columns": [
+      "prop"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "mcg/min"
+  },
+  "prop_ind": {
+    "physical_columns": [
+      "prop_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "ps": {
+    "physical_columns": [
+      "ps"
+    ],
+    "presence_mask_column": "ps__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "cmH2O"
+  },
+  "pt": {
+    "physical_columns": [
+      "pt"
+    ],
+    "presence_mask_column": "pt__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "sec"
+  },
+  "ptt": {
+    "physical_columns": [
+      "ptt"
+    ],
+    "presence_mask_column": "ptt__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "sec"
+  },
+  "rass": {
+    "physical_columns": [
+      "rass__1_Restless",
+      "rass__2_Agitated",
+      "rass__1_Drowsy",
+      "rass__2_Light_sedation",
+      "rass__3_Moderate_sedation",
+      "rass__4_Deep_sedation",
+      "rass__5_Unarousable",
+      "rass__0_Alert_and_calm",
+      "rass__missing"
+    ],
+    "reconstruction_type": "categorical",
+    "target_unit": "categorical"
+  },
+  "rbc": {
+    "physical_columns": [
+      "rbc"
+    ],
+    "presence_mask_column": "rbc__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "m/uL"
+  },
+  "resp": {
+    "physical_columns": [
+      "resp"
+    ],
+    "presence_mask_column": "resp__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "insp/min"
+  },
+  "samp": {
+    "physical_columns": [
+      "samp"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "sao2": {
+    "physical_columns": [
+      "sao2"
+    ],
+    "presence_mask_column": "sao2__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "sbp": {
+    "physical_columns": [
+      "sbp"
+    ],
+    "presence_mask_column": "sbp__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "sed": {
+    "physical_columns": [
+      "sed"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "sex": {
+    "physical_columns": [
+      "sex__F",
+      "sex__M",
+      "sex__missing"
+    ],
+    "reconstruction_type": "static_categorical",
+    "target_unit": "categorical"
+  },
+  "spap": {
+    "physical_columns": [
+      "spap"
+    ],
+    "presence_mask_column": "spap__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "mmHg"
+  },
+  "spo2": {
+    "physical_columns": [
+      "spo2"
+    ],
+    "presence_mask_column": "spo2__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "supp_o2_vent": {
+    "physical_columns": [
+      "supp_o2_vent"
+    ],
+    "presence_mask_column": "supp_o2_vent__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "svo2": {
+    "physical_columns": [
+      "svo2"
+    ],
+    "presence_mask_column": "svo2__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "%"
+  },
+  "temp": {
+    "physical_columns": [
+      "temp"
+    ],
+    "presence_mask_column": "temp__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "C"
+  },
+  "teophyllin": {
+    "physical_columns": [
+      "teophyllin"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "mg/min"
+  },
+  "teophyllin_ind": {
+    "physical_columns": [
+      "teophyllin_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "tnt": {
+    "physical_columns": [
+      "tnt"
+    ],
+    "presence_mask_column": "tnt__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "ng/mL"
+  },
+  "tri": {
+    "physical_columns": [
+      "tri"
+    ],
+    "presence_mask_column": "tri__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "ng/mL"
+  },
+  "tv": {
+    "physical_columns": [
+      "tv"
+    ],
+    "presence_mask_column": "tv__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "ml"
+  },
+  "ufilt": {
+    "physical_columns": [
+      "ufilt"
+    ],
+    "reconstruction_type": "treatment_rate",
+    "target_unit": "ml"
+  },
+  "ufilt_ind": {
+    "physical_columns": [
+      "ufilt_ind"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "urine_rate": {
+    "physical_columns": [
+      "urine_rate"
+    ],
+    "presence_mask_column": "urine_rate__observed",
+    "reconstruction_type": "derived_output_rate",
+    "target_unit": "mL/h"
+  },
+  "urine_rate_per_weight": {
+    "derived_from": [
+      "urine_rate",
+      "weight"
+    ],
+    "physical_columns": [
+      "urine_rate_per_weight"
+    ],
+    "presence_mask_column": "urine_rate_per_weight__observed",
+    "reconstruction_type": "derived_tte_target",
+    "target_unit": "mL/h/kg"
+  },
+  "vasod": {
+    "physical_columns": [
+      "vasod"
+    ],
+    "reconstruction_type": "treatment_indicator",
+    "target_unit": "indicator"
+  },
+  "vgcs": {
+    "physical_columns": [
+      "vgcs__Intubated",
+      "vgcs__V1_None",
+      "vgcs__V2_Incomprehensible_sounds",
+      "vgcs__V3_Inappropriate_words",
+      "vgcs__V4_Confused",
+      "vgcs__V5_Oriented",
+      "vgcs__missing"
+    ],
+    "reconstruction_type": "categorical",
+    "target_unit": "categorical"
+  },
+  "wbc": {
+    "physical_columns": [
+      "wbc"
+    ],
+    "presence_mask_column": "wbc__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "G/l"
+  },
+  "weight": {
+    "physical_columns": [
+      "weight_scaled"
+    ],
+    "reconstruction_type": "static_numeric",
+    "target_unit": "kg"
+  },
+  "ygt": {
+    "physical_columns": [
+      "ygt"
+    ],
+    "presence_mask_column": "ygt__observed",
+    "reconstruction_type": "direct_numeric",
+    "target_unit": "U/L"
+  }
+}

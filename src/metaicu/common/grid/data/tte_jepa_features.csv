@@ -1,0 +1,130 @@
+tag,name,role,reconstruction_type,target_unit,physical_columns,presence_mask_column,tte_target
+abx,Antibiotics,dynamic,treatment_indicator,indicator,abx,,false
+adh,Vasopressin,dynamic,treatment_rate,U/min,adh,,false
+adh_ind,Vasopressin Indicator,dynamic,treatment_indicator,indicator,adh_ind,,false
+adm_origin,Admission origin,static,static_categorical,categorical,adm_origin__ed|adm_origin__icu_ccu|adm_origin__other|adm_origin__transferred|adm_origin__missing,,false
+adm_urgency,Admission urgency,static,static_categorical,categorical,adm_urgency__elective|adm_urgency__emergency|adm_urgency__missing,,false
+age,Age,static,static_numeric,years,age_scaled,,false
+airway,Type Of Airway Ventilation,dynamic,categorical,categorical,airway__CPAP_NIV|airway__Endotracheal_tube|airway__No_artificial_airway_low_flow_O2|airway__Tracheostomy|airway__missing,,false
+alb,Albumin,dynamic,direct_numeric,g/dL,alb,alb__observed,false
+alp,Alkaline Phosphatase,dynamic,direct_numeric,IU/L,alp,alp__observed,false
+alt,Alanine Aminotransferase,dynamic,direct_numeric,IU/L,alt,alt__observed,true
+amm,Ammonia,dynamic,direct_numeric,umol/L,amm,amm__observed,false
+amyl,Amylase,dynamic,direct_numeric,U/L,amyl,amyl__observed,false
+anti_arrhythm,Antiarrhythmic,dynamic,treatment_indicator,indicator,anti_arrhythm,,false
+anti_coag,Other Anticoagulants,dynamic,treatment_indicator,indicator,anti_coag,,false
+anti_delir,Anti Deliriant,dynamic,treatment_indicator,indicator,anti_delir,,false
+ast,Aspartate Aminotransferase,dynamic,direct_numeric,IU/L,ast,ast__observed,true
+basos,Basophils,dynamic,direct_numeric,%,basos,basos__observed,false
+be,Base Excess,dynamic,direct_numeric,mmol/l,be,be__observed,false
+benzdia,Benzodiazepine,dynamic,treatment_rate,mg/h,benzdia,,false
+benzdia_ind,Benzodiazepine Indicator,dynamic,treatment_indicator,indicator,benzdia_ind,,false
+bicar,Bicarbonate,dynamic,direct_numeric,mmol/l,bicar,bicar__observed,false
+bili,Total Bilirubin,dynamic,direct_numeric,mg/dL,bili,bili__observed,true
+bili_dir,Bilirubin Direct,dynamic,direct_numeric,mg/dL,bili_dir,bili_dir__observed,true
+bnd,Band Form Neutrophils,dynamic,direct_numeric,%,bnd,bnd__observed,false
+bun,Blood Urea Nitrogen,dynamic,direct_numeric,mg/dL,bun,bun__observed,true
+ca,Calcium,dynamic,direct_numeric,mg/dL,ca,ca__observed,true
+cai,Calcium Ionized,dynamic,direct_numeric,mmol/L,cai,cai__observed,false
+ck,Creatine Kinase,dynamic,direct_numeric,IU/L,ck,ck__observed,true
+ckmb,Creatine Kinase MB,dynamic,direct_numeric,ng/mL,ckmb,ckmb__observed,true
+cl,Chloride,dynamic,direct_numeric,mmol/l,cl,cl__observed,true
+cout,Cardiac Output,dynamic,direct_numeric,l/min,cout,cout__observed,false
+crea,Creatinine,dynamic,direct_numeric,mg/dL,crea,crea__observed,true
+crp,C-Reactive Protein,dynamic,direct_numeric,mg/L,crp,crp__observed,true
+cvp,Central Venous Pressure,dynamic,direct_numeric,mmHg,cvp,cvp__observed,false
+dbp,Diastolic Blood Pressure,dynamic,direct_numeric,mmHg,dbp,dbp__observed,false
+dobu,Dobutamine,dynamic,treatment_rate,mcg/min,dobu,,false
+dobu_ind,Dobutamine Indicator,dynamic,treatment_indicator,indicator,dobu_ind,,false
+dopa,Dopamine,dynamic,treatment_rate,mcg/min,dopa,,false
+dopa_ind,Dopamine Indicator,dynamic,treatment_indicator,indicator,dopa_ind,,false
+dpap,Diastolic Pulmonal Arterial Pressure,dynamic,direct_numeric,mmHg,dpap,dpap__observed,false
+egcs,Glasgow Coma Scale Eye,dynamic,categorical,categorical,egcs__E1_None|egcs__E2_To_pain|egcs__E3_To_speech|egcs__E4_Spontaneous|egcs__missing,,false
+eos,Eosinophils,dynamic,direct_numeric,%,eos,eos__observed,false
+epi,Epinephrine,dynamic,treatment_rate,mcg/min,epi,,false
+epi_ind,Epinephrine Indicator,dynamic,treatment_indicator,indicator,epi_ind,,false
+esr,Erythrocyte Sedimentation Rate,dynamic,direct_numeric,mm/hr,esr,esr__observed,false
+etco2,Endtidal CO2,dynamic,direct_numeric,mmHg,etco2,etco2__observed,false
+ethnic,Ethnic Group,static,static_categorical,categorical,ethnic__ASIAN|ethnic__BLACK|ethnic__HISPANIC_LATINO|ethnic__OTHER|ethnic__WHITE|ethnic__missing,,false
+ffp,Fresh Frozen Plasma,dynamic,treatment_indicator,indicator,ffp,,false
+fgn,Fibrinogen,dynamic,direct_numeric,mg/dL,fgn,fgn__observed,false
+fio2,FiO2,dynamic,direct_numeric,%,fio2,fio2__observed,true
+fluid,Fluid Administration,dynamic,treatment_indicator,indicator,fluid,,false
+glu,Glucose,dynamic,direct_numeric,mg/dL,glu,glu__observed,true
+hba1c,Hemoglobin A1C,dynamic,direct_numeric,%,hba1c,hba1c__observed,false
+hbco,Carboxyhemoglobin,dynamic,direct_numeric,%,hbco,hbco__observed,false
+hct,Hematocrit,dynamic,direct_numeric,%,hct,hct__observed,true
+height,Height,static,static_numeric,cm,height_scaled,,false
+hep,Heparin,dynamic,treatment_rate,U/h,hep,,false
+hep_ind,Heparin Indicator,dynamic,treatment_indicator,indicator,hep_ind,,false
+hgb,Hemoglobin,dynamic,direct_numeric,g/dL,hgb,hgb__observed,false
+hr,Heart Rate,dynamic,direct_numeric,bpm,hr,hr__observed,true
+icp,Intra Cranial Pressure,dynamic,direct_numeric,mmHg,icp,icp__observed,false
+inf_alb,Albumin Infusion,dynamic,treatment_indicator,indicator,inf_alb,,false
+inf_rbc,Packed Red Blood Cells,dynamic,treatment_indicator,indicator,inf_rbc,,false
+inr_pt,Prothrombin,dynamic,direct_numeric,INR,inr_pt,inr_pt__observed,true
+ins_ind,Insulin,dynamic,treatment_indicator,indicator,ins_ind,,false
+k,Potassium,dynamic,direct_numeric,mmol/l,k,k__observed,true
+lact,Lactate,dynamic,direct_numeric,mmol/L,lact,lact__observed,true
+lip,Lipase,dynamic,direct_numeric,U/L,lip,lip__observed,false
+loop_diur,Loop Diuretic,dynamic,treatment_rate,mg/h,loop_diur,,false
+loop_diur_ind,Loop Diuretic Indicator,dynamic,treatment_indicator,indicator,loop_diur_ind,,false
+lymph,Lymphocytes,dynamic,direct_numeric,%,lymph,lymph__observed,false
+map,Mean Arterial Blood Pressure,dynamic,direct_numeric,mmHg,map,map__observed,true
+methb,Methemoglobin,dynamic,direct_numeric,%,methb,methb__observed,false
+mg,Magnesium,dynamic,direct_numeric,mg/dL,mg,mg__observed,true
+mgcs,Glasgow Coma Scale Motor,dynamic,categorical,categorical,mgcs__M1_None|mgcs__M2_Extension|mgcs__M3_Abnormal_flexion|mgcs__M4_Withdraws_from_pain|mgcs__M5_Localizes_pain|mgcs__M6_Obeys_commands|mgcs__missing,,false
+milrin,Milrinone,dynamic,treatment_rate,mcg/min,milrin,,false
+milrin_ind,Milrinone Indicator,dynamic,treatment_indicator,indicator,milrin_ind,,false
+mpap,Mean Pulmonal Arterial Pressure,dynamic,direct_numeric,mmHg,mpap,mpap__observed,false
+na,Sodium,dynamic,direct_numeric,mmol/l,na,na__observed,true
+neut,Neutrophils,dynamic,direct_numeric,%,neut,neut__observed,false
+nonop_pain,Non-Opioid Analgesic,dynamic,treatment_indicator,indicator,nonop_pain,,false
+norepi,Norepinephrine,dynamic,treatment_rate,mcg/min,norepi,,false
+norepi_ind,Norepinephrine Indicator,dynamic,treatment_indicator,indicator,norepi_ind,,false
+op_pain,Opiate Painkiller,dynamic,treatment_indicator,indicator,op_pain,,false
+oth_diur,Other Diuretics,dynamic,treatment_indicator,indicator,oth_diur,,false
+paral,Paralytic,dynamic,treatment_indicator,indicator,paral,,false
+pco2,CO2 Partial Pressure,dynamic,direct_numeric,mmHg,pco2,pco2__observed,true
+pcwp,Pulmonary Capillary Wedge Pressure,dynamic,direct_numeric,mmHg,pcwp,pcwp__observed,false
+peak,Peak Pressure - Mechanical Ventilation,dynamic,direct_numeric,cmH2O,peak,peak__observed,false
+peep,Positive End Expiratory Pressure - Mechanical Ventilation,dynamic,direct_numeric,cmH2O,peep,peep__observed,false
+pf_ratio,PaO2/FiO2 ratio,dynamic,derived_tte_target,mmHg,pf_ratio,pf_ratio__observed,true
+ph,pH Of Blood,dynamic,direct_numeric,pH,ph,ph__observed,true
+phos,Phosphate,dynamic,direct_numeric,mg/dL,phos,phos__observed,false
+plat,Platelets,dynamic,treatment_indicator,indicator,plat,,false
+plateau,Plateau Pressure - Mechanical Ventilation,dynamic,direct_numeric,cmH2O,plateau,plateau__observed,false
+plt,Platelet Count,dynamic,direct_numeric,G/l,plt,plt__observed,true
+po2,Partial Pressure Of Oxygen,dynamic,direct_numeric,mmHg,po2,po2__observed,true
+prop,Propofol,dynamic,treatment_rate,mcg/min,prop,,false
+prop_ind,Propofol Indicator,dynamic,treatment_indicator,indicator,prop_ind,,false
+ps,Pressure Support - Mechanical Ventilation,dynamic,direct_numeric,cmH2O,ps,ps__observed,false
+pt,Prothrombine Time,dynamic,direct_numeric,sec,pt,pt__observed,false
+ptt,Partial Thromboplastin Time,dynamic,direct_numeric,sec,ptt,ptt__observed,false
+rass,Richmond Agitation Sedation Scale,dynamic,categorical,categorical,rass__1_Restless|rass__2_Agitated|rass__1_Drowsy|rass__2_Light_sedation|rass__3_Moderate_sedation|rass__4_Deep_sedation|rass__5_Unarousable|rass__0_Alert_and_calm|rass__missing,,false
+rbc,Red Blood Cell Count,dynamic,direct_numeric,m/uL,rbc,rbc__observed,true
+resp,Respiratory Rate,dynamic,direct_numeric,insp/min,resp,resp__observed,true
+samp,Culture sampling/order proxy,dynamic,treatment_indicator,indicator,samp,,false
+sao2,Oxygen Saturation In Arterial Blood,dynamic,direct_numeric,%,sao2,sao2__observed,false
+sbp,Systolic Blood Pressure,dynamic,direct_numeric,mmHg,sbp,sbp__observed,true
+sed,Other Sedatives,dynamic,treatment_indicator,indicator,sed,,false
+sex,Sex,static,static_categorical,categorical,sex__F|sex__M|sex__missing,,false
+spap,Systolic Pulmonal Arterial Pressure,dynamic,direct_numeric,mmHg,spap,spap__observed,false
+spo2,Pulse Oxymetry Oxygen Saturation,dynamic,direct_numeric,%,spo2,spo2__observed,true
+supp_o2_vent,Supplemental Oxygen From Ventilator,dynamic,direct_numeric,%,supp_o2_vent,supp_o2_vent__observed,false
+svo2,Mixed Venous Oxygenation,dynamic,direct_numeric,%,svo2,svo2__observed,false
+temp,Temperature,dynamic,direct_numeric,C,temp,temp__observed,true
+teophyllin,Theophylline,dynamic,treatment_rate,mg/min,teophyllin,,false
+teophyllin_ind,Theophylline Indicator,dynamic,treatment_indicator,indicator,teophyllin_ind,,false
+tnt,Troponin T,dynamic,direct_numeric,ng/mL,tnt,tnt__observed,true
+tri,Troponin I,dynamic,direct_numeric,ng/mL,tri,tri__observed,false
+tv,Tidal Volume,dynamic,direct_numeric,ml,tv,tv__observed,false
+ufilt,Ultrafiltration On Continuous RRT,dynamic,treatment_rate,ml,ufilt,,false
+ufilt_ind,Ultrafiltration On Continuous RRT Indicator,dynamic,treatment_indicator,indicator,ufilt_ind,,false
+urine_rate,Urine Rate Per Hour,dynamic,derived_output_rate,mL/h,urine_rate,urine_rate__observed,true
+urine_rate_per_weight,Weight-normalized urine rate,dynamic,derived_tte_target,mL/h/kg,urine_rate_per_weight,urine_rate_per_weight__observed,true
+vasod,Antihypertensive And Vasodilators,dynamic,treatment_indicator,indicator,vasod,,false
+vgcs,Glasgow Coma Scale Verbal,dynamic,categorical,categorical,vgcs__Intubated|vgcs__V1_None|vgcs__V2_Incomprehensible_sounds|vgcs__V3_Inappropriate_words|vgcs__V4_Confused|vgcs__V5_Oriented|vgcs__missing,,false
+wbc,White Blood Cell Count,dynamic,direct_numeric,G/l,wbc,wbc__observed,true
+weight,Weight,static,static_numeric,kg,weight_scaled,,false
+ygt,Gamma GT,dynamic,direct_numeric,U/L,ygt,ygt__observed,false

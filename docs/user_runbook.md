@@ -109,6 +109,10 @@ Candidate evidence is retained for audit; the reviewed baseline manifest owns
 target selection. New uncovered source tokens fail by default. Use
 `run.allow_unresolved_source_tokens=true` only for bounded or audit-only runs.
 
+## TTE-JEPA feature contract
+The final [TTE-JEPA feature inventory](../src/metaicu/common/grid/data/tte_jepa_features.csv) lists the 129 logical inputs used by the paper. Its companion [feature_schema.json](../src/metaicu/common/grid/data/feature_schema.json), [categorical_encoding.csv](../src/metaicu/common/grid/data/categorical_encoding.csv) and [tte_targets.json](../src/metaicu/common/grid/data/tte_targets.json) record the exact physical columns, category order and 35-variable TTE subset. Each build also writes its own sidecars beside the dataset; downstream TTE-JEPA reads those files.
+The packaged `icarefm_table_s3_features.csv` is the original reference inventory used to find source candidates. In the final inputs, `adm` is split into `adm_urgency` and `adm_origin`; `tgcs`, `levo` and `levo_ind` are omitted; and `pf_ratio` and `urine_rate_per_weight` are derived from raw values. GCS eye, motor and verbal remain separate categorical inputs. `samp` is a binary culture-order indicator, without a growth or positivity requirement. `supp_o2_vent` is a numeric channel with an observation mask and a zero-fill exception; it is excluded from TTE supervision.
+Source identifiers and kept/rejected matches are recorded in the [AUMCdb](../src/metaicu/aumcdb/grid/data/aumc_grid_feature_manifest_review.md) and [MIMIC-IV](../src/metaicu/mimiciv/grid/data/mimic_grid_feature_manifest_review.md) mapping reviews. Admission urgency and origin are extracted directly from admission tables in each dataset's `grid/build/extract_static.py`. Origin uses a coarse shared vocabulary: AUMCdb's internal ward transfer and MIMIC-IV's external transfer share `transferred`, while MIMIC-IV's PACU maps to `icu_ccu` rather than an actual ICU/CCU source.
 ## Grid Feature Manifest
 
 ```bash

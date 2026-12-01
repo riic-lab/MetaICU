@@ -1,3 +1,5 @@
+# MIMIC-IV grid feature mappings
+The final model-input inventory is [tte_jepa_features.csv](../../../common/grid/data/tte_jepa_features.csv), with its accompanying schema and category/target sidecars. The tag sections below retain the original ICareFM reference tags and source-review evidence; they do not themselves enumerate the final exported features. Current extraction uses the per-match `keep` decisions and implemented reconstruction rules.
 ### map, Mean Arterial Blood Pressure, observation, circulatory
 - Mapping status: `source_candidates_found`
 - Reconstruction type: `direct_numeric`
@@ -2673,7 +2675,7 @@ match 34:
 - Reconstruction type: `derived_score`
 - Target unit: `categorical`
 - Match method: `none`
-- Notes: `Same as AUMC: no direct source, derive by summing mgcs+vgcs+egcs-equivalent MIMIC components (chartevents GCS Motor/Verbal/Eye Opening) once those are individually resolved.`
+- Notes: `Omitted from the exported grid, matching AUMCdb. GCS motor, verbal and eye opening remain separate categorical features; no summed or imputed total is emitted. The original Table S3 CSV retains tgcs as a reference tag.`
 
 ### vgcs, Glasgow Coma Scale Verbal, observation, neuro
 - Mapping status: `source_candidates_found`
@@ -3741,7 +3743,7 @@ match 18:
 - Reconstruction type: `admission_context`
 - Target unit: `categorical`
 - Match method: `admission_context_fixed`
-- Notes: `RESOLVED: admissions.admission_type x admission_location uses the shared urgency x {ed, icu_ccu, missing, other, transfer, ward_same_hospital} union schema for dimensional parity. MIMIC transfer means external transfer; AUMC ward_same_hospital means internal ward escalation, so they remain separate dataset-exclusive columns and MIMIC's ward columns are structural zeros. MIMIC icu_ccu is derived from PACU, unlike AUMC's actual ICU/CCU source; that caveat is retained despite the shared coarse name.`
+- Notes: `Current extraction (2026-08-06): map admissions.admission_type to adm_urgency and admission_location to adm_origin, two independent static categorical features. Urgency categories are elective/emergency; origin categories are ed/icu_ccu/other/transferred; each also has a dedicated missing category. MIMIC external transfer and AUMC internal ward transfer share transferred despite being different referral events. MIMIC icu_ccu is derived from PACU, unlike AUMC's actual ICU/CCU source. The extraction and fixed vocabularies are defined in grid/build/extract_static.py.`
 
 ### hba1c, Hemoglobin A1C, observation, metabolic_renal
 - Mapping status: `source_candidates_found`
@@ -3767,7 +3769,7 @@ match 2:
   - raw label: `Glycated Hemoglobin`
   - stats: `no raw-table stats queried`
 
-### samp, Body Fluid Sampling, Detected Bacterial Growth, observation, infection
+### samp, Culture sampling/order indicator, treatment, infection
 - Mapping status: `source_candidates_found`
 - Reconstruction type: `treatment_indicator`
 - Target unit: `indicator`

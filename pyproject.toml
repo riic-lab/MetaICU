@@ -55,7 +55,7 @@ where = ["src"]
 ]
 "metaicu.aumcdb.grid" = ["configs/*.yaml", "data/*.csv", "data/*.md"]
 "metaicu.mimiciv.grid" = ["configs/*.yaml", "data/*.csv", "data/*.md"]
-"metaicu.common.grid" = ["data/*.csv"]
+"metaicu.common.grid" = ["data/*.csv", "data/*.json"]
 "metaicu.cli" = ["configs/*.yaml", "configs/dataset/*.yaml"]
 "metaicu.joint_grid" = ["configs/*.yaml"]
 

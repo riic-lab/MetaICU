@@ -1,4 +1,5 @@
 # AUMC Grid Feature Manifest Candidate Review
+The final model-input inventory is [tte_jepa_features.csv](../../../common/grid/data/tte_jepa_features.csv), with its accompanying schema and category/target sidecars. The tag sections below retain the original ICareFM reference tags and source-review evidence; they do not themselves enumerate the final exported features. Current extraction uses the per-match `keep` decisions and implemented reconstruction rules.
 
 Source manifest: the reviewed AUMC grid feature manifest generated during development.
 Source candidate examples: the accompanying grid-manifest audit export generated during development.
@@ -87,15 +88,14 @@ needs_policy (understood, but needs an explicit downstream rule); (12) feature D
 MTO when more than one match is kept/needs_policy as concurrent/complementary sources, OTO
 otherwise.
 
-Schema decision: `tgcs` (Glasgow Coma Scale Total) is REMOVED from this working copy.
+Schema decision: `tgcs` (Glasgow Coma Scale Total) is omitted from the exported grid.
 It never had a direct source row (derived_score with no matched itemid), and its role is
 fully covered by the three already-existing, already-matched component features `egcs`
 (eye), `vgcs` (verbal), `mgcs` (motor) -- no renaming of those three tags. On `vgcs`,
 "Geintubeerd" (intubated) is kept as its own valid category (decision: keep) rather than
 imputed to V=1, so there is no forced numeric total to derive in the first place. This
-change is staged in this `_claude.md` copy only; the canonical
-`aumc_grid_feature_manifest.csv` and the original `aumc_grid_feature_manifest_review.md`
-are untouched pending your decision to commit it.
+change is reflected in the final TTE-JEPA feature inventory; the original Table S3 CSV
+retains `tgcs` as a reference tag.
 
 Batch-apply pass: resolved feature-level and per-match decisions for ~100 remaining features
 via `apply_batch_policy.py` / `apply_batch_policy_part2.py` (kept next to this file), following
@@ -3304,12 +3304,12 @@ match 20:
 
 ### tgcs, Glasgow Coma Scale Total -- REMOVED from this working copy, observation, neuro
 
-`tgcs` is dropped as a standalone feature. It never had a direct source row (derived_score,
+`tgcs` is omitted from the exported grid. It never had a direct source row (derived_score,
 no matched itemid), and its role is fully covered by the three already-existing, already-matched
 component features `egcs` (eye), `mgcs` (motor), `vgcs` (verbal) -- see those sections. On `vgcs`,
 "Geintubeerd" (intubated) is kept as its own valid category (decision: keep) rather than imputed
 to V=1, so GCS is exposed as three independent categorical channels with no derived/imputed total.
-See the header note above for staging status (this copy only, not yet in the canonical CSV).
+The original Table S3 CSV retains the reference tag; no total is emitted in the final schema.
 
 ### vgcs, Glasgow Coma Scale Verbal, observation, neuro
 
@@ -4308,7 +4308,7 @@ match 1:
 - Target unit: `categorical`
 - Reconstruction type: `admission_context`
 - Mapping status: `source_candidates_found`
-- Notes: `RESOLVED (2026-07-10): recover from admissions.csv, two columns combined -- urgency
+- Historical source review (2026-07-10, combined-category proposal superseded): `recover from admissions.csv, two columns combined -- urgency
   (binary, 0=Elective/1=Emergency, no nulls, 16860/6246 split) and origin (transfer source
   location, 16 raw categories + null, 61% missing overall). origin alone is too sparse/off-
   topic to use raw (it answers "where did the patient come from," not "what type of
@@ -4328,7 +4328,7 @@ match 1:
   geplande IC-opname)" ["...only for unplanned ICU admission"] has 140/217 (65%) rows marked
   urgency=Elective, contradicting its own label -- a pre-existing AmsterdamUMCdb data-quality
   issue, out of scope to correct here.`
-- Schema harmonization (2026-08-04): `The model-facing vocabulary is the shared urgency x {ed, icu_ccu, missing, other, transfer, ward_same_hospital} union. AUMC ED and ICU/CCU drop the redundant _same_hospital suffix. ward_same_hospital remains distinct from MIMIC transfer because internal ward escalation and external-facility referral are not equivalent; AUMC transfer columns are structural zeros. MIMIC's PACU-derived icu_ccu is only a coarse correspondence to AUMC's actual ICU/CCU source.`
+- Notes: `Current extraction (2026-08-06): emit two independent static categorical features, adm_urgency and adm_origin, rather than a combined adm category. Urgency categories are elective/emergency; origin categories are ed/icu_ccu/other/transferred; each also has a dedicated missing category. AUMC ward_same_hospital and MIMIC external transfer both map to transferred, a coarse correspondence between different referral events. MIMIC's PACU-derived icu_ccu is likewise only a coarse correspondence to AUMC's actual ICU/CCU source. The extraction and fixed vocabularies are defined in grid/build/extract_static.py.`
 
 No itemid-vocabulary match applies here -- source is `admissions.csv:urgency` and
 `admissions.csv:origin` directly, see Notes for the exact category collapse and cross-tab
@@ -4366,7 +4366,7 @@ match 2:
   - raw label: `HbA1c  (bloed)`
   - raw unit: `mmol/mol`
 
-### samp, Body Fluid Sampling, Detected Bacterial Growth, observation, infection
+### samp, Culture sampling/order indicator, treatment, infection
 
 - Decision: `MTO`
 - Target unit: `indicator`
@@ -5938,7 +5938,7 @@ match 34:
 - Target unit: `%`
 - Reconstruction type: `direct_numeric`
 - Mapping status: `source_candidates_found`
-- Notes: `Although Table S3 marks this as treatment, source candidates are ventilator FiO2 numeric settings.`
+- Notes: `Although Table S3 marks this as treatment, source candidates are ventilator FiO2 numeric settings. The exported channel is direct_numeric with an observation mask; missing hours are zero-filled, overriding the usual numeric forward-fill rule. It is not a TTE target.`
 
 match 1:
   - decision: `keep`

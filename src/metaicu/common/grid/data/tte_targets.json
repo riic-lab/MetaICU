@@ -1,0 +1,50 @@
+{
+  "targets": [
+    "alt",
+    "ast",
+    "bili",
+    "bili_dir",
+    "bun",
+    "ca",
+    "ck",
+    "ckmb",
+    "cl",
+    "crea",
+    "crp",
+    "fio2",
+    "glu",
+    "hct",
+    "hr",
+    "inr_pt",
+    "k",
+    "lact",
+    "map",
+    "mg",
+    "na",
+    "pco2",
+    "pf_ratio",
+    "ph",
+    "plt",
+    "po2",
+    "rbc",
+    "resp",
+    "sbp",
+    "spo2",
+    "temp",
+    "tnt",
+    "urine_rate",
+    "urine_rate_per_weight",
+    "wbc"
+  ],
+  "missing": [],
+  "derived": {
+    "pf_ratio": [
+      "po2",
+      "fio2"
+    ],
+    "urine_rate_per_weight": [
+      "urine_rate",
+      "weight"
+    ]
+  }
+}

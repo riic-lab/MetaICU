@@ -1,0 +1,51 @@
+feature,category,column_name,position_in_feature,position_global
+sex,F,sex__F,0,0
+sex,M,sex__M,1,1
+sex,(missing),sex__missing,2,2
+adm_urgency,elective,adm_urgency__elective,0,3
+adm_urgency,emergency,adm_urgency__emergency,1,4
+adm_urgency,(missing),adm_urgency__missing,2,5
+adm_origin,ed,adm_origin__ed,0,6
+adm_origin,icu_ccu,adm_origin__icu_ccu,1,7
+adm_origin,other,adm_origin__other,2,8
+adm_origin,transferred,adm_origin__transferred,3,9
+adm_origin,(missing),adm_origin__missing,4,10
+ethnic,ASIAN,ethnic__ASIAN,0,11
+ethnic,BLACK,ethnic__BLACK,1,12
+ethnic,HISPANIC_LATINO,ethnic__HISPANIC_LATINO,2,13
+ethnic,OTHER,ethnic__OTHER,3,14
+ethnic,WHITE,ethnic__WHITE,4,15
+ethnic,(missing),ethnic__missing,5,16
+mgcs,M1 None,mgcs__M1_None,0,17
+mgcs,M2 Extension,mgcs__M2_Extension,1,18
+mgcs,M3 Abnormal flexion,mgcs__M3_Abnormal_flexion,2,19
+mgcs,M4 Withdraws from pain,mgcs__M4_Withdraws_from_pain,3,20
+mgcs,M5 Localizes pain,mgcs__M5_Localizes_pain,4,21
+mgcs,M6 Obeys commands,mgcs__M6_Obeys_commands,5,22
+mgcs,(missing),mgcs__missing,6,23
+vgcs,Intubated,vgcs__Intubated,0,24
+vgcs,V1 None,vgcs__V1_None,1,25
+vgcs,V2 Incomprehensible sounds,vgcs__V2_Incomprehensible_sounds,2,26
+vgcs,V3 Inappropriate words,vgcs__V3_Inappropriate_words,3,27
+vgcs,V4 Confused,vgcs__V4_Confused,4,28
+vgcs,V5 Oriented,vgcs__V5_Oriented,5,29
+vgcs,(missing),vgcs__missing,6,30
+egcs,E1 None,egcs__E1_None,0,31
+egcs,E2 To pain,egcs__E2_To_pain,1,32
+egcs,E3 To speech,egcs__E3_To_speech,2,33
+egcs,E4 Spontaneous,egcs__E4_Spontaneous,3,34
+egcs,(missing),egcs__missing,4,35
+rass,+1 Restless,rass__1_Restless,0,36
+rass,+2 Agitated,rass__2_Agitated,1,37
+rass,-1 Drowsy,rass__1_Drowsy,2,38
+rass,-2 Light sedation,rass__2_Light_sedation,3,39
+rass,-3 Moderate sedation,rass__3_Moderate_sedation,4,40
+rass,-4 Deep sedation,rass__4_Deep_sedation,5,41
+rass,-5 Unarousable,rass__5_Unarousable,6,42
+rass,0 Alert and calm,rass__0_Alert_and_calm,7,43
+rass,(missing),rass__missing,8,44
+airway,CPAP/NIV,airway__CPAP_NIV,0,45
+airway,Endotracheal tube,airway__Endotracheal_tube,1,46
+airway,No artificial airway (low-flow O2),airway__No_artificial_airway_low_flow_O2,2,47
+airway,Tracheostomy,airway__Tracheostomy,3,48
+airway,(missing),airway__missing,4,49

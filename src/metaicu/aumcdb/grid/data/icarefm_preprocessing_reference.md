@@ -117,6 +117,9 @@ aggregation into an hourly sparse grid:
 - Treatment variables: **excluded** from forward-filling; missing is always
   filled with 0 (= no treatment), regardless of how long ago the last dose
   was given.
+- `supp_o2_vent` is stored as a numeric channel with an observation mask, but uses
+  zero-fill rather than numeric forward-fill. `samp` is a binary culture-order
+  indicator, without a growth or positivity requirement, and is not forward-filled.
 
 ## Derived TTE targets, presence mask, static prepend (implemented 2026-07-16..18)
 
@@ -147,7 +150,7 @@ per Supplement B.2.1):
   censoring signal for the TTE loss. Categorical missingness is already recoverable from
   the one-hot `{tag}__missing` class, and treatments carry no unknown-vs-absent
   distinction, so neither gets a mask.
-- **Static-demographic prepend**: the 6 static fields (age/weight/height + sex/adm/ethnic
+- **Static-demographic prepend**: the 7 static fields (age/weight/height + sex/adm_urgency/adm_origin/ethnic
   one-hot) are prepended as leading columns on every hourly row, so each per-timestep
   sample carries patient context directly (numeric 0-filled when scaled = population
   mean; `ethnic` has no AmsterdamUMCdb source).
