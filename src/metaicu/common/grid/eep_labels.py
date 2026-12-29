@@ -24,6 +24,7 @@ EEP_TASKS = (
     "hyperglycemia",
     "sepsis3",
     "decompensation",
+    "live_discharge_24h",
 )
 
 
@@ -190,12 +191,33 @@ def hyperglycemia_current_state(df: pl.DataFrame, scalers: dict) -> np.ndarray:
     return e
 
 
-def decompensation_current_state(T: int, died: bool) -> np.ndarray:
+def decompensation_current_state(T: int, died: bool | None) -> np.ndarray:
     """Mark only the final hour of an admission ending in death as positive."""
+    if died is None:
+        return np.full(T, np.nan)
     e = np.zeros(T, dtype=np.float64)
     if T > 0 and died:
         e[-1] = 1.0
     return e
+
+
+def live_discharge_24h(
+    T: int, died: bool | None, los_hours: float | None
+) -> np.ndarray:
+    """Label each anchor using the unrounded time to live ICU discharge."""
+    labels = np.full(T, np.nan)
+    if (
+        died is None
+        or los_hours is None
+        or not np.isfinite(los_hours)
+        or los_hours < T - 1
+    ):
+        return labels
+    # Four hours of history and at least one subsequent grid row.
+    anchors = np.arange(3, T - 1)
+    remaining = los_hours - anchors
+    labels[anchors] = (not died) & (remaining > 0) & (remaining <= 24)
+    return labels
 
 
 SEPSIS3_SOFA_RISE = 2
@@ -250,12 +272,19 @@ def sepsis3_current_state(
 
 
 def build_eep_current_states(
-    df: pl.DataFrame, weight_raw: float, died: bool, scalers: dict
+    df: pl.DataFrame,
+    weight_raw: float,
+    died: bool | None,
+    scalers: dict,
+    *,
+    los_hours: float | None = None,
 ) -> np.ndarray:
     """Return one row per hour for a single admission in chronological order.
 
-    Use the admission outcome and weight in kg (NaN if missing) from metadata.csv.
-    Columns follow EEP_TASKS. Each float32 state is 0, 1 or NaN for unknown.
+    Pass weight in kg, admission outcome (None if unknown) and fractional
+    length of stay from metadata.csv. The first seven columns are current
+    states. The last is the LD@24h label at that hour. NaN marks missing data
+    or an ineligible discharge anchor.
     """
     e_by_task = {
         "circulatory_failure": circulatory_failure_current_state(df, scalers),
@@ -265,5 +294,6 @@ def build_eep_current_states(
         "hyperglycemia": hyperglycemia_current_state(df, scalers),
         "sepsis3": sepsis3_current_state(df, weight_raw, scalers),
         "decompensation": decompensation_current_state(len(df), died),
+        "live_discharge_24h": live_discharge_24h(len(df), died, los_hours),
     }
     return np.stack([e_by_task[task] for task in EEP_TASKS], axis=1).astype(np.float32)
