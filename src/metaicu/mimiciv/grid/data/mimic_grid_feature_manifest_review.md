@@ -5,7 +5,7 @@ The final model-input inventory is [tte_jepa_features.csv](../../../common/grid/
 - Reconstruction type: `direct_numeric`
 - Target unit: `mmHg`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `keep`
@@ -212,7 +212,7 @@ match 1:
 - Reconstruction type: `direct_numeric`
 - Target unit: `mg/dL`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: the stale NEEDS MANUAL REVIEW note (unit-basis/concept_id ambiguity) obscured real itemid-level bugs, found during a full sweep of all 21 tags still carrying that note -- see per-match decision reasons below.`
+- Notes: `The 2026-07-29 review identified item-level mapping errors. The affected items and reasons for exclusion are listed below.`
 
 match 1:
   - decision: `reject`
@@ -679,7 +679,7 @@ match 2 (added by hand, 2026-07-28):
 - Reconstruction type: `direct_numeric`
 - Target unit: `mg/dL`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: the stale NEEDS MANUAL REVIEW note (unit-basis/concept_id ambiguity) obscured real itemid-level bugs, found during a full sweep of all 21 tags still carrying that note -- see per-match decision reasons below.`
+- Notes: `The 2026-07-29 review identified item-level mapping errors. The affected items and reasons for exclusion are listed below.`
 
 match 1:
   - decision: `keep`
@@ -1083,7 +1083,7 @@ match 24:
 - Reconstruction type: `direct_numeric`
 - Target unit: `mg/dL`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `reject`
@@ -1319,7 +1319,7 @@ match 1:
 - Reconstruction type: `direct_numeric`
 - Target unit: `mmHg`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `keep`
@@ -1431,7 +1431,7 @@ match 4:
 - Reconstruction type: `direct_numeric`
 - Target unit: `mg/dL`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: the stale NEEDS MANUAL REVIEW note (unit-basis/concept_id ambiguity) obscured real itemid-level bugs, found during a full sweep of all 21 tags still carrying that note -- see per-match decision reasons below.`
+- Notes: `The 2026-07-29 review identified item-level mapping errors. The affected items and reasons for exclusion are listed below.`
 
 match 1:
   - decision: `reject`
@@ -1564,7 +1564,7 @@ match 14:
 - Reconstruction type: `direct_numeric`
 - Target unit: `g/dL`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `keep`
@@ -1661,7 +1661,7 @@ match 10:
 - Reconstruction type: `direct_numeric`
 - Target unit: `INR`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `keep`
@@ -1709,7 +1709,7 @@ match 2 (added by hand, 2026-07-28):
 - Reconstruction type: `direct_numeric`
 - Target unit: `%`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `reject`
@@ -1803,7 +1803,7 @@ match 1:
 - Reconstruction type: `direct_numeric`
 - Target unit: `mg/dL`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `reject`
@@ -1950,7 +1950,7 @@ match 3:
 - Reconstruction type: `direct_numeric`
 - Target unit: `mg/dL`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `keep`
@@ -1984,7 +1984,7 @@ match 3:
 - Reconstruction type: `direct_numeric`
 - Target unit: `G/l`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `reject`
@@ -2050,7 +2050,7 @@ match 2 (added by hand, 2026-07-28):
 - Reconstruction type: `direct_numeric`
 - Target unit: `mmHg`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `keep`
@@ -2135,7 +2135,7 @@ match 1:
 - Reconstruction type: `direct_numeric`
 - Target unit: `G/l`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: the stale NEEDS MANUAL REVIEW note (unit-basis/concept_id ambiguity) obscured real itemid-level bugs, found during a full sweep of all 21 tags still carrying that note -- see per-match decision reasons below.`
+- Notes: `The 2026-07-29 review identified item-level mapping errors. The affected items and reasons for exclusion are listed below.`
 
 match 1:
   - decision: `keep`
@@ -2241,7 +2241,7 @@ match 11:
 - Reconstruction type: `direct_numeric`
 - Target unit: `%`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `reject`
@@ -2302,7 +2302,7 @@ match 6:
 - Reconstruction type: `direct_numeric`
 - Target unit: `%`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `reject`
@@ -3180,7 +3180,7 @@ match 25:
 - Reconstruction type: `direct_numeric`
 - Target unit: `%`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `keep`
@@ -3223,7 +3223,7 @@ match 4:
 - Reconstruction type: `direct_numeric`
 - Target unit: `m/uL`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: the stale NEEDS MANUAL REVIEW note (unit-basis/concept_id ambiguity) obscured real itemid-level bugs, found during a full sweep of all 21 tags still carrying that note -- see per-match decision reasons below.`
+- Notes: `The 2026-07-29 review identified item-level mapping errors. The affected items and reasons for exclusion are listed below.`
 
 match 1:
   - decision: `reject`
@@ -3590,7 +3590,7 @@ match 1:
 - Reconstruction type: `direct_numeric`
 - Target unit: `mm/hr`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `keep`
@@ -3774,11 +3774,11 @@ match 2:
 - Reconstruction type: `treatment_indicator`
 - Target unit: `indicator`
 - Match method: `omop_concept_match`
-- Notes: `RECLASSIFIED 2026-07-29, mirroring AUMC's own review.md precedent (2026-07-10): microbiology -> treatment_indicator. Point-event handling (any kept-match row in an hour = On, no forward-fill) is mechanically identical to abx/sed/ins_ind, so this flows through the existing extract_treatment_indicator.py pipeline instead of needing a bespoke reconstruction type. M4's manifest had inherited "microbiology" from AUMC's own summary CSV, which was itself stale relative to AUMC's review.md. Target unit corrected 2026-08-04 from a stale pre-reclassification `categorical` to `indicator`, matching AUMC's own 2026-07-10 precedent and every other treatment_indicator tag.`
+- Notes: `Set samp to 1 in the hour of a retained culture order, irrespective of the result. Other hours receive 0.`
 
 match 1:
   - decision: `keep`
-  - decision reason: `REVERSED 2026-07-29 -- this tag's true scope (per AUMC's own established samp precedent: a broad culture-ORDER flag across ~14 specimen types, not blood-only, no growth/positivity component) legitimately includes stool cultures. The generic specimen-mismatch heuristic used by the automated review pass is correct for blood-only lab tests (rbc/wbc/etc.) but was wrongly applied here.`
+  - decision reason: `Stool culture orders qualify because samp includes cultures from multiple specimen types.`
   - table: `proc_itemid`
   - itemid: `225814`
   - concept_id: `4024963`
@@ -4133,7 +4133,7 @@ match 2:
 - Reconstruction type: `direct_numeric`
 - Target unit: `l/min`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `keep`
@@ -5159,7 +5159,7 @@ match 17:
 
 match 1:
   - decision: `reject`
-  - decision reason: `CONFIRMED WRONG, 2026-07-31 distribution-diff audit -- this was kept as a "best available proxy" despite the raw itemid being categorical, not numeric: itemid 223848 is "Ventilator Type" (d_items.csv.gz param_type=Text), and its real values (verified via mimic_grid_candidate_stats.csv and the extracted grid) are the small integer codes {1,2,5,6,7}, not an O2 percentage. Casting these codes to float and treating them as target_unit=% produced a top-ranked (PSI=4.03) spurious AUMC-vs-M4 divergence (AUMC's real O2-concentration median 39% vs M4's code-median 1). Rejected outright rather than kept as a wrong-but-plausible-looking proxy; no numeric MIMIC substitute was found (see NOTE above) so this tag now has 0 keep matches and correctly falls out of scope.`
+  - decision reason: `Item 223848 records ventilator type as categorical codes (1, 2, 5, 6, 7). The 2026-07-31 audit found that treating these as oxygen percentages yielded a median of 1 in MIMIC-IV versus 39% in AmsterdamUMCdb (PSI 4.03). No numeric substitute was identified.`
   - table: `chartevents`
   - itemid: `223848`
   - raw label: `Ventilator Type`
@@ -5285,7 +5285,7 @@ match 2:
 - Reconstruction type: `direct_numeric`
 - Target unit: `umol/L`
 - Match method: `analyte_level_match`
-- Notes: `Revised 2026-07-29: verified clean during the full 21-tag NEEDS MANUAL REVIEW sweep -- all keep-match itemids confirmed correct specimen/units via d_labitems.csv.gz / d_items.csv.gz (no contamination found for this tag; unrelated tags in the same sweep had real urine-specimen and dead-itemid bugs, see crea/glu/bili/wbc/rbc).`
+- Notes: `Specimens and units for retained items were checked against d_labitems.csv.gz and d_items.csv.gz on 2026-07-29.`
 
 match 1:
   - decision: `keep`

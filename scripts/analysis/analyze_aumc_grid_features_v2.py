@@ -1,27 +1,10 @@
 #!/usr/bin/env python3
-"""
-v2 outlier-detection method comparison: for every continuous feature, a 3x4 grid --
-rows = {IQR, MAD/robust-z, percentile}, columns = {raw, log-transformed} x {linear y, log y}.
-Each subplot shows the value histogram, vertical threshold lines at that method's lower/upper
-cutoff, and the row count (+ %) that method would exclude at that scale. Purpose: compare how
-much each method excludes, and whether log-transforming first changes that, before committing
-to any single outlier-handling strategy. Train split only (same convention as
-analyze_features_v1.py).
+"""Compare IQR, median absolute deviation and percentile cutoffs on the training grid.
 
-Log transform: log1p for non-negative features (handles exact zeros natively, unlike plain
-log). For the small set of features with a legitimately negative plausible range (icp, cvp,
-mpap, dpap, spap, pcwp, be), sign(x)*log1p(|x|) (signed log1p) instead -- a real data
-transform, well-defined for all values, compresses both tails symmetrically around zero.
-
-Reads from a user-supplied unscaled grid dataset. Point it at a pre-scaling snapshot when
-comparing raw-unit outlier policies; plotting already transformed values as raw units would be
-misleading. By default, outputs go to ``{dataset_dir}/plots_v2/outlier_methods``.
-
-Title color: blue if the feature is in grid.scale.LOG_TRANSFORM_TAGS (the finalized log-
-transform decision), black otherwise -- so the log/no-log call is visible at a glance across
-all 82 plots without cross-referencing decisions.md.
-
-Output: {output_dir}/<feature>.png
+Use unscaled features to interpret cutoffs in the original units. Each figure
+shows the bounds and excluded counts before and after a log1p transform.
+Features with negative values use sign(x) * log1p(abs(x)). A blue title marks
+features in LOG_TRANSFORM_TAGS.
 """
 
 import argparse
@@ -61,9 +44,10 @@ def iqr_bounds(x, k=IQR_K):
 
 
 def mad_bounds(x, thresh=MAD_THRESH):
-    """Modified z-score (Iglewicz-Hoaglin): 0.6745*(x-median)/MAD. Returns (nan, nan) when
-    MAD=0 (common for zero-inflated treatment_rate features where >50% of values are
-    identical) -- the method is degenerate there, not silently wrong."""
+    """Return bounds for modified z-scores of ±thresh, or NaNs if MAD is zero.
+
+    The modified z-score is 0.6745 * (x - median) / MAD.
+    """
     med = np.median(x)
     mad = np.median(np.abs(x - med))
     if mad == 0:
@@ -95,9 +79,7 @@ def compute_all_bounds(values):
 
 
 def plot_outlier_methods(values, feature, unit, out_path, log_flagged):
-    """4 columns per method row: {raw, log-transformed-x} x {linear y, log y} -- the y-axis
-    log columns are the same data/bounds as the first two, just with counts on a log scale
-    (reveals small excluded tails that a linear y-axis compresses into invisibility)."""
+    """Plot each method on raw and transformed data with linear and log counts."""
     log_values, is_signed = log_transform(values)
     log_label = "signed-log1p" if is_signed else "log1p"
     raw_bounds = compute_all_bounds(values)

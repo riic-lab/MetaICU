@@ -1,30 +1,13 @@
-"""
-admission_context raw extraction: seven resolved static/demographic features (age, weight,
-height, sex, adm_urgency, adm_origin, ethnic), recovered directly from admissions/patients/
-icustays columns (age/sex/adm_urgency/adm_origin/ethnic) and a small chartevents admission-
-weight/height scan (weight/height) -- per the manifest review's ADMISSION_CONTEXT_FIXED notes.
-No itemid-vocabulary matching applies to these (static admissions-table columns, not
-vocab-matched observations), same reasoning as AUMC_grid_pipeline/grid/extract_static.py.
+"""Extract demographics and admission context for each MIMIC-IV ICU stay.
 
-Per-admission (not per-hour) values -- one row per admission, not a grid contribution; the
-caller folds this into metadata.csv, not the hourly grid, same convention as AUMC. Deliberately
-does NOT impute (weight/height/sex blanks stay null) -- imputation is a model-layer concern,
-same design decision AUMC made.
+Use charted admission weight and height. Keep urgency and origin separate.
+MIMIC-IV records the hospital referral source, whereas AmsterdamUMCdb
+records the preceding department. The shared icu_ccu category includes
+PACU in MIMIC-IV and ICU/CCU in AmsterdamUMCdb. The transferred category
+combines inter-facility and within-hospital ward transfers, respectively.
 
-`adm` splits into two independent categorical dims -- `adm_urgency` and `adm_origin` -- rather
-than one combined urgency x origin cross-product, so each is estimated independently and a rare
-combination doesn't dilute either dim's statistics. Both use a shared fixed output vocabulary for
-dimensional parity, but `adm_origin` is not treated as a fully unified clinical concept: MIMIC's
-admission_location is a hospital referral source, whereas AUMC's origin is the preceding
-department within the same hospital. `ed` and `other` use shared names. Both expose `icu_ccu`,
-with the recorded caveat that MIMIC derives it from PACU while AUMC derives it from an actual
-ICU/CCU. AUMC's intra-hospital ward transfer and MIMIC's inter-facility transfer are merged into
-one shared `transferred` bucket -- a deliberate, accepted looseness (they are not the same
-clinical event) made specifically to avoid a perfectly cohort-exclusive category; kept separate
-would let a model infer cohort identity directly from this one dim. This differs from universal
-clinical scales such as GCS/RASS, whose labels are directly harmonized without any such merge.
-`ethnic` (MIMIC's admissions.race) is collapsed to five broad reported groups plus missing.
-The mapping enumerates every reviewed source label so new labels fail visibly during extraction.
+Group reported race into five categories plus missing. An unrecognized
+source label raises an error.
 """
 
 import logging
@@ -40,7 +23,7 @@ HEIGHT_ITEMID = 226730  # Height (cm)
 WEIGHT_VALID_RANGE_KG = (30.0, 300.0)
 HEIGHT_VALID_RANGE_CM = (100.0, 250.0)
 
-# admission_type -> urgency bucket (elective/emergency), mirroring AUMC's URGENCY_LABEL
+# Group admission types by urgency.
 URGENCY_LABEL = {
     "ELECTIVE": "elective",
     "SURGICAL SAME DAY ADMISSION": "elective",
@@ -53,13 +36,7 @@ URGENCY_LABEL = {
     "URGENT": "emergency",
 }
 
-# admission_location -> origin bucket, mirroring AUMC's ORIGIN_TOP4-style collapse (a small,
-# bounded set of buckets rather than MIMIC's 11 raw locations). transfer categories are merged
-# into the shared "transferred" bucket with AUMC's intra-hospital ward transfer -- not the same
-# clinical concept (see module docstring), but a deliberate, accepted merge to avoid a perfectly
-# cohort-exclusive category. "INFORMATION NOT AVAILABLE" is deliberately absent: it now falls
-# through to the replace_strict default of null, same as any other unmapped value, rather than a
-# manually-baked "missing" string (which would collide with encode.py's generic missing column).
+# Unmapped origins, including INFORMATION NOT AVAILABLE, use the missing category.
 ORIGIN_COLLAPSED = {
     "EMERGENCY ROOM": "ed",
     "PACU": "icu_ccu",
@@ -171,12 +148,11 @@ def _extract_weight_height(
 def extract_static_features(
     raw_data_dir, admissions, admission_ids=None, raw_shards_dir=None
 ):
-    """admissions: DataFrame from grid.raw_csv.load_admissions() (or a filtered subset) --
-    must still carry admittime/year_of_birth/gender/admission_type/admission_location/race,
-    i.e. called before any column-narrowing. Returns one row per admission: admissionid, age,
-    weight, height, sex, adm_urgency, adm_origin, ethnic -- real nulls where genuinely missing, no
-    imputation. admission_type is a small closed enum in practice, so the default="emergency"
-    fallback below is not expected to ever fire; kept for parity with the original mapping."""
+    """Return one row per stay with age, weight, height, sex, urgency, origin and ethnicity.
+
+    Unmapped admission types default to emergency. Missing measurements
+    remain null.
+    """
     urgency = pl.col("admission_type").replace_strict(
         URGENCY_LABEL, default="emergency", return_dtype=pl.Utf8
     )

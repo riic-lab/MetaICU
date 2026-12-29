@@ -1,22 +1,7 @@
-"""
-Parses mimic_grid_feature_manifest_review.md into a structured tag -> {reconstruction_type,
-target_unit, keep_matches} dict, mirroring AUMC_grid_pipeline/grid/manifest.py's role and
-output shape (so grid.extract_* keeps the same interface) but reading THIS pipeline's own
-review-file format (### tag, name, type, organ_system header; Mapping status/Reconstruction
-type/Target unit/Match method/Notes fields; `match N:` blocks with decision/table/itemid/
-raw label/stats) rather than AUMC's field names.
+"""Read accepted source matches and units from the reviewed MIMIC-IV manifest.
 
-Scope, v1: only the 5 mechanically-derivable reconstruction_types AUMC's parser covers
-(direct_numeric, derived_output_rate, categorical, treatment_indicator, treatment_rate).
-admission_context/unavailable/derived_score tags (age/weight/height/sex/adm/ethnic/tgcs)
-bypass this parser entirely -- grid.extract_static reads their raw source columns directly,
-same as AUMC_grid_pipeline/grid/extract_static.py's docstring reasoning.
-
-Known v1 gap: `prescriptions`-table matches (NDC-keyed drug-class fan-outs, e.g. most of abx's
-antibiotics) are DROPPED here, not extracted -- prescriptions has no itemid column and needs a
-dedicated NDC-based raw_csv reader this pipeline doesn't have yet (AUMC's own grid never had an
-NDC-granularity source to begin with). Logged per-tag so it's visible, not silent. Tags that
-lose ALL their candidates this way fall out of `in_scope` (same as AUMC's skipped_zero_keep).
+Static features are extracted separately. Keep prescription matches
+with explicit NDC codes and report excluded bulk-table matches.
 """
 
 import logging
@@ -97,8 +82,7 @@ def _parse_feature_block(block_text):
 
 
 def parse_manifest(review_md_path=None, reconstruction_types=None):
-    """Returns (in_scope: dict[tag -> feature info], report: dict) -- report has
-    skipped_wrong_type / skipped_zero_keep / dropped_bulk_tables lists for logging by the caller."""
+    """Return accepted features and a report of skipped features and excluded matches."""
     reconstruction_types = set(reconstruction_types or ALL_RECONSTRUCTION_TYPES)
     text = Path(review_md_path or DEFAULT_REVIEWED_MANIFEST).read_text()
     blocks = re.split(r"\n(?=### )", text)

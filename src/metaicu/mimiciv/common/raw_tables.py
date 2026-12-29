@@ -1,8 +1,8 @@
-"""Shared MIMIC-IV raw-table access with optional large-table parquet caches. Mirrors
-metaicu.aumcdb.common.raw_tables's role and interface -- scan_raw_table takes no itemids/
-admission_ids: those restrictions now live downstream in each grid.build.extract_* module's own
-.filter() call (matches aumcdb's safety property -- a persistent cache built once must never
-itself decide which itemids matter, or it silently goes stale on the next manifest revision)."""
+"""Read MIMIC-IV tables directly or from Parquet shards.
+
+Apply item and admission filters during extraction so changes to the
+feature manifest do not invalidate the raw cache.
+"""
 
 from __future__ import annotations
 
@@ -16,8 +16,7 @@ from metaicu.mimiciv.common.raw_shards import raw_shards_exist
 HOUR_MS = 3_600_000
 log = logging.getLogger(__name__)
 
-# large tables, optionally served from a persistent parquet-shard cache (see raw_shards.py) --
-# confirmed via the reviewed manifest that only these 5 have any kept match (raw_schema.py).
+# Source tables eligible for the raw shard cache.
 TABLE_FILES = {
     "chartevents": "icu/chartevents.csv.gz",
     "labevents": "hosp/labevents.csv.gz",
@@ -26,8 +25,7 @@ TABLE_FILES = {
     "procedureevents": "icu/procedureevents.csv.gz",
 }
 
-# which column each table's "when did this happen" derives from (point-in-time tables), or the
-# (start, end) column pair (interval tables)
+# Event timestamp columns for point and interval records.
 TIME_COL = {
     "chartevents": "charttime",
     "labevents": "charttime",
@@ -40,8 +38,7 @@ INTERVAL_COLS = {
 
 
 def admission_filter(admission_ids) -> pl.Expr:
-    """Shared by every grid.build.extract_* module's raw-table scans -- pl.lit(True) (no-op)
-    when admission_ids is None (full population), else an is_in() restriction on stay_id."""
+    """Restrict rows to the requested stay IDs or retain all rows when no IDs are supplied."""
     return (
         pl.col("admissionid").is_in(list(admission_ids))
         if admission_ids is not None
@@ -50,13 +47,11 @@ def admission_filter(admission_ids) -> pl.Expr:
 
 
 def load_admissions(raw_data_dir: Path) -> pl.DataFrame:
-    """One row per ICU stay: admissionid(=stay_id), subject_id, hadm_id, intime, true_los_hours
-    (icustays.los is already in days), plus the demographic/admission columns grid.build.
-    extract_static needs (admission_type/admission_location/race from admissions.csv.gz,
-    gender/year_of_birth from patients.parquet) and hospital_expire_flag (in-hospital mortality
-    outcome, grid.build.split's metadata.csv sidecar) -- joined once here so callers get a
-    single wide frame. Always a direct small-table read, never cached -- icustays/admissions/
-    patients are tiny (MB, not GB) regardless of population size."""
+    """Join ICU stays to hospital admissions and demographics.
+
+    Each row represents one ICU stay. Use stay_id as admissionid and
+    hospital_expire_flag as the discharge outcome.
+    """
 
     icustays = (
         pl.read_csv(raw_data_dir / "icu/icustays.csv.gz")
@@ -105,9 +100,7 @@ def raw_table_input_mode(table: str, raw_shards_dir: Path | None) -> str:
 
 
 def _parsed_datetime(lf: pl.LazyFrame, column: str) -> pl.Expr:
-    """Shard-cache rows already have this column as pl.Datetime (parsed once at build time,
-    see raw_schema.cast_raw_schema); the raw-CSV-scan fallback still has the raw ISO string and
-    needs str.to_datetime() here instead."""
+    """Parse CSV timestamps and retain the datetime type of cached columns."""
     dtype = lf.collect_schema()[column]
     return (
         pl.col(column)
@@ -122,14 +115,11 @@ def scan_raw_table(
     admissions: pl.DataFrame,
     raw_shards_dir: Path | None = None,
 ) -> pl.LazyFrame:
-    """admissions: DataFrame from load_admissions(), used to anchor admission_relative_ms.
-    Returns a LazyFrame with admission_relative_ms (point tables) or start_/stop_
-    admission_relative_ms (interval tables) -- same shape grid.build.extract_* expects
-    regardless of whether this table came through the parquet-shard cache or a direct CSV scan.
-    chartevents/labevents (3.5GB/2.6GB compressed) MUST go through the shard cache -- a direct
-    pl.scan_csv on either .gz OOM-killed even a schema-only read at 64G (polars can't do true
-    seekable/lazy gzip decompression); inputevents/outputevents/procedureevents are small enough
-    for either path."""
+    """Return events with timestamps in milliseconds relative to ICU admission.
+
+    Point events have one offset and intervals have start and stop offsets.
+    Use Parquet shards for chartevents and labevents to limit memory use.
+    """
 
     if raw_table_input_mode(table, raw_shards_dir) == "raw_parquet_shards":
         lf = pl.scan_parquet(Path(raw_shards_dir) / table)
@@ -137,8 +127,7 @@ def scan_raw_table(
         lf = pl.scan_csv(raw_data_dir / TABLE_FILES[table], infer_schema_length=None)
 
     anchors = admissions.lazy().select("admissionid", "subject_id", "hadm_id", "intime")
-    # labevents has no stay_id column (it's a hosp-level table, not ICU-scoped) -- join on
-    # (subject_id, hadm_id) only; every other event table carries stay_id directly.
+    # Hospital-level lab events lack stay_id. Join them on patient and hospital admission.
     if "stay_id" in lf.collect_schema().names():
         lf = lf.rename({"stay_id": "admissionid"}).join(
             anchors, on=["admissionid", "subject_id", "hadm_id"], how="inner"

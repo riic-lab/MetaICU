@@ -59,7 +59,7 @@ class GridBuildJointDatasetOrchestrationTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         root = Path(cls.tmp.name)
 
-        # --- AUMCdb: has hr + nor, does NOT have crp at all (native tag-parity gap). ---
+        # AmsterdamUMCdb provides hr and nor.
         aumc_matches = {
             "hr": {
                 "reconstruction_type": "direct_numeric",
@@ -147,7 +147,7 @@ class GridBuildJointDatasetOrchestrationTests(unittest.TestCase):
             overwrite=True,
         )
 
-        # --- MIMIC-IV: has hr + crp + nor (crp is the tag AUMCdb structurally lacks). ---
+        # MIMIC-IV also provides crp.
         mimic_matches = {
             "hr": {
                 "reconstruction_type": "direct_numeric",
@@ -312,11 +312,8 @@ class GridBuildJointDatasetOrchestrationTests(unittest.TestCase):
         self.assertAlmostEqual(hr_scaler["std"], expected_std)
 
     def test_crp_pooled_scaler_is_100_percent_mimic_derived(self) -> None:
-        # aumcdb has no real crp at all (padded structural_zero) -- the pooled fit must reproduce
-        # mimic_iv's own solo mean/std exactly, not be diluted toward 0 by the padded column. crp
-        # is one of scale.py's LOG_TRANSFORM_TAGS ("log1p"), so "mean"/"std" are in log1p space,
-        # not raw units -- comparing against the raw mean/std here (as an earlier version of this
-        # test did) fails even though pooling is correct, since it's comparing the wrong space.
+        # Only MIMIC-IV contributes CRP measurements. Its log1p mean and
+        # standard deviation should match the pooled parameters.
         mimic_crp_log1p = np.log1p(np.array([5.0 + 0.5 * h for h in HOURS]))
         crp_scaler = self.pooled_scalers["crp"]
         self.assertEqual(crp_scaler["log"], "log1p")
@@ -329,8 +326,7 @@ class GridBuildJointDatasetOrchestrationTests(unittest.TestCase):
         self.assertIsNotNone(self.pooled_scalers["nor"]["transformer"])
 
     def test_both_cohorts_apply_the_identical_pooled_scaler_object(self) -> None:
-        # Both finish_* calls were given the SAME external_scalers dict -- the actual scaled hr
-        # values for a known raw input should therefore match between cohorts' own scalers.pkl.
+        # Both cohorts use the same pooled hr scaler.
         import pickle
 
         aumc_scalers = pickle.loads(

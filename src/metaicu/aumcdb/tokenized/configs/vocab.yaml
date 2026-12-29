@@ -1,6 +1,5 @@
-# Hydra config for the cleaned AmsterdamUMCdb vocabulary pipeline.
-# The default installs the reviewed supplied vocab. Set run.mode=rebuild to
-# retrace it from raw source tokens and reviewed policy manifests.
+# Install the bundled AmsterdamUMCdb vocabulary by default.
+# Set run.mode=rebuild to regenerate it from raw tokens and policy manifests.
 
 step: build_vocab
 

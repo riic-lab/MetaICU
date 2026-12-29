@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
-"""
-Categorical / treatment_indicator feature distribution plots: one bar chart per feature showing
-label/state counts on a log-scale y-axis -- many categories and most treatment indicators are
-heavily skewed toward one dominant state (e.g. "not intubated" / indicator=0), so a linear
-y-axis would hide every minority category entirely. Uses the fully-processed train split
-(post-impute), same convention as analyze_features_v1.py/v2.py -- categorical counts therefore
-reflect the forward-filled state distribution actually seen by a downstream model, not raw
-observation instances alone; treatment_indicator counts are the zero-filled any-per-hour flag.
+"""Plot categorical and treatment indicator counts on a log scale.
 
-Output: {dataset_dir}/plots_v2/categorical_indicator/<feature>.png
+Each bar counts training hours after imputation. Categorical counts include
+forward-filled values. Treatment flags count hours with and without treatment.
 """
 
 import argparse

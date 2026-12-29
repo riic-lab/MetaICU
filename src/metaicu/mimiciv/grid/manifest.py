@@ -1,30 +1,8 @@
-"""Build an iCareFM-style feature manifest for the MIMIC-IV grid pipeline.
+"""Find candidate MIMIC-IV items for iCareFM grid features.
 
-Searches MIMIC-IV's own raw item catalogs (icu/d_items.csv.gz, hosp/d_labitems.csv.gz) by
-per-tag search terms + a generic feature-name fallback -- mirrors metaicu.aumcdb.grid.manifest's
-shape and role, but native to MIMIC: no chaining through dataset_EDA/M4_grid's own
-build_mimic_grid_manifest.py (which resolved candidates by walking AUMC_grid_pipeline's already-
-reviewed manifest through cross_dataset_harmonization's OMOP concept-map parquet files). That
-chain ties correctness to two repos outside MetaICU's own package boundary; this module drops it
-per the port plan's Stage 2 decision, keeping only the raw-catalog label-keyword search
-M4_grid's builder already used as its tier-3 fallback (there, a last resort behind two
-concept-matching tiers; here, promoted to the only mechanism).
-
-TAG_SEARCH_TERMS/TREATMENT_SEARCH_TERMS are intentionally EMPTY -- an extension point mirroring
-aumcdb's per-tag override dicts, not filled in here. aumcdb's terms were hand-curated against
-Dutch/AUMC vocabulary the author could validate directly; inventing MIMIC-side clinical synonyms
-without an equivalent validation pass would be unvalidated guessing. The generic feature-name
-search (every tag's `name` column, e.g. "Norepinephrine", "Mean arterial pressure") is what
-M4_grid's builder already relied on for its own tier-3 matches, so it is a reasonable default,
-not a placeholder -- but a real manual-review pass (same as M4_grid's own history) is expected
-before any newly-surfaced candidate is trusted, per this module's write_grid_manifest_outputs
-docstring and the port plan's Stage 2 exit criteria. Running this builder does NOT retroactively
-re-review or replace the already-reviewed mimic_grid_feature_manifest_review.md shipped in
-grid/data/ (ported as-is in Stage 1) -- it only produces a fresh from-scratch candidate list for
-comparison against it.
-
-This module only describes feature/source candidates. It does not scan raw MIMIC event-table
-rows and does not apply the reconstruction/extraction logic itself (grid.build.*).
+Search the labels in d_items and d_labitems using feature names, tag
+abbreviations and optional search terms. The output is a candidate list
+for manual review. Extraction uses the reviewed manifest.
 """
 
 from __future__ import annotations
@@ -73,10 +51,7 @@ MATCH_DECISION_TEMPLATE = "[keep/reject/needs_policy]"
 
 @dataclass(frozen=True)
 class GridManifestConfig:
-    """Inputs and outputs for the MIMIC-IV grid feature-manifest stage. raw_data_dir points at
-    the pre_MEDS export root (icu/d_items.csv.gz, hosp/d_labitems.csv.gz) -- MIMIC's raw item
-    catalogs are the candidate universe directly; unlike aumcdb, there is no separate pre-built
-    source_vocab/supplied_vocab CSV or OpenICU mapping inventory to also read."""
+    """Configure input catalog paths and output paths for the feature manifest."""
 
     output_manifest: Path
     audit_dir: Path
@@ -84,10 +59,7 @@ class GridManifestConfig:
     feature_list: Path | None = None
 
 
-# age/weight/height/sex/adm/ethnic/tgcs have no itemid-vocabulary candidate search at all --
-# fixed source columns (or, for tgcs, no source), ported as MIMIC-native facts from
-# dataset_EDA/M4_grid/build_mimic_grid_manifest.py's own ADMISSION_CONTEXT_FIXED/ETHNIC_FIXED/
-# TGCS_FIXED (no cross-dataset-harmonization dependency in that logic to begin with).
+# Handle admission context and total GCS separately from catalog searches.
 ADMISSION_CONTEXT_FIXED = {
     "age": dict(
         source_table_candidates="patients|admissions",
@@ -104,8 +76,7 @@ ADMISSION_CONTEXT_FIXED = {
         source_unit_candidates="kg|lbs",
         source_label_examples="Weight (Lbs)|Admission Weight (Kg)|Daily Weight",
         mapping_status="admission_context",
-        notes="omr.result_name='Weight (Lbs)' (outpatient, sparse) or chartevents admission-weight "
-        "itemids (226512 Kg, 224639 lbs) -- candidates only, not yet decided which to prefer.",
+        notes="The grid uses chartevents item 226512 for admission weight in kg.",
     ),
     "height": dict(
         source_table_candidates="omr|chartevents",
@@ -113,8 +84,7 @@ ADMISSION_CONTEXT_FIXED = {
         source_unit_candidates="in|cm",
         source_label_examples="Height (Inches)|Height (cm)",
         mapping_status="admission_context",
-        notes="omr.result_name='Height (Inches)' (outpatient, sparse) or chartevents itemid 226730 "
-        "(Height (cm)) -- candidates only, not yet decided which to prefer.",
+        notes="The grid uses chartevents item 226730 for height in cm.",
     ),
     "sex": dict(
         source_table_candidates="patients",
@@ -130,8 +100,7 @@ ADMISSION_CONTEXT_FIXED = {
         source_unit_candidates="categorical",
         source_label_examples="admission_type|admission_location",
         mapping_status="admission_context",
-        notes="admissions.admission_type (urgency analogue) x admission_location (origin analogue) "
-        "-- collapsing policy (top-N + Other) still to be decided, same as AUMC's adm.",
+        notes="Map admission_type to adm_urgency and admission_location to adm_origin.",
     ),
 }
 
@@ -141,8 +110,7 @@ ETHNIC_FIXED = dict(
     source_unit_candidates="categorical",
     source_label_examples="race",
     mapping_status="source_candidates_found",
-    notes="MIMIC-IV admissions.race is available (unlike AUMCdb, which had no reliable ethnicity "
-    "field) -- this can be resolved, unlike AUMC's 'unavailable'.",
+    notes="The source field is admissions.race.",
 )
 
 TGCS_FIXED = dict(
@@ -151,22 +119,16 @@ TGCS_FIXED = dict(
     source_unit_candidates="categorical",
     source_label_examples="",
     mapping_status="no_source_candidates",
-    notes="Same as AUMC: no direct source, derive by summing mgcs+vgcs+egcs-equivalent MIMIC "
-    "components (chartevents GCS Motor/Verbal/Eye Opening) once those are individually "
-    "resolved.",
+    notes="The grid stores motor, verbal and eye responses separately. SOFA uses their sum.",
 )
 
-# Per-tag search-term overrides, mirroring aumcdb's TAG_SEARCH_TERMS/TREATMENT_SEARCH_TERMS --
-# see module docstring for why these are empty rather than hand-curated for MIMIC.
+# Optional additional search terms by tag.
 TAG_SEARCH_TERMS: dict[str, list[str]] = {}
 TREATMENT_SEARCH_TERMS: dict[str, list[str]] = {}
 
 
 def _reconstruction_type(tag: str, feature_type: str, target_unit: str) -> str:
-    """Return the first-stage reconstruction class for an iCareFM tag, MIMIC-native (ported
-    from dataset_EDA/M4_grid/mimic_grid_feature_manifest_review.md's own already-reviewed
-    classifications for the special-cased tags -- samp/tgcs/ethnic/supp_o2_vent -- not
-    re-derived from AUMC's review)."""
+    """Return the initial MIMIC-IV reconstruction type for an iCareFM tag."""
 
     if tag in {"age", "sex", "weight", "height", "adm"}:
         return "admission_context"
@@ -192,12 +154,10 @@ def _reconstruction_type(tag: str, feature_type: str, target_unit: str) -> str:
 
 
 def _default_note(tag: str, reconstruction_type: str) -> str:
-    """Human-readable notes for intentionally special features."""
+    """Describe source limitations and derivation rules for the candidate manifest."""
 
     notes = {
-        "samp": "Point-event handling (any kept-match row in an hour = On) is mechanically "
-        "identical to other treatment_indicator tags -- no bespoke microbiology type "
-        "needed, mirroring AUMC's own review precedent.",
+        "samp": "Mark the hour of each retained culture order. Leave other hours at zero.",
         "urine_rate": "Raw fluid-output rows exist; hourly urine-rate construction is a derived step.",
     }
     if tag in notes:
@@ -208,14 +168,11 @@ def _default_note(tag: str, reconstruction_type: str) -> str:
 
 
 def _candidate_terms(tag: str, name: str, feature_type: str) -> list[str]:
-    """Return search terms for source-candidate discovery: any hand-curated override terms for
-    this tag, the feature's own descriptive name (the search M4_grid's builder already relied
-    on for most of its own tier-3 matches), and -- for tags 3+ characters -- the tag mnemonic
-    itself as a standalone term. Many iCareFM tags ARE the clinical abbreviation MIMIC's own
-    catalog uses verbatim (e.g. "po2" -> "pO2", "wbc" -> "WBC Count") where the tag's full
-    descriptive name ("Partial Pressure Of Oxygen", "White Blood Cell Count") shares no word
-    with the catalog label at all. Excluded below 3 characters (hr, pt, k, na, ...): too short
-    to be a distinctive substring, matching common English words/fragments instead."""
+    """Return search terms for a feature, including its name and any overrides.
+
+    Include abbreviations such as WBC or PO2 when the tag has at least
+    three characters. Shorter tags often match unrelated words.
+    """
 
     terms: list[str] = []
     if feature_type == "treatment":
@@ -246,18 +203,13 @@ _STOPWORDS = {
 
 
 def _keywords(term: str) -> list[str]:
-    """Alphanumeric tokens, digits kept attached to their letters (not split off) -- clinical
-    mnemonics like "po2"/"co2" are meaningless once the digit is severed ("po2" -> "po", too
-    short to pass the length filter below, silently dropping the whole term)."""
+    """Keep digits attached to letters when splitting clinical abbreviations such as PO2."""
     tokens = re.findall(r"[a-zA-Z0-9]+", term.lower())
     return [t for t in tokens if t not in _STOPWORDS and len(t) > 1]
 
 
 def _load_raw_catalog(raw_data_dir: Path) -> pl.DataFrame:
-    """icu/d_items.csv.gz (every chartevents/inputevents/outputevents/procedureevents/
-    datetimeevents/ingredientevents itemid, `linksto` names its home table) union
-    hosp/d_labitems.csv.gz (labevents itemids, no linksto column -- tagged "labevents" here).
-    Full raw catalogs, not an OMOP-mapped subset, per feedback_check_raw_data_not_just_mappings."""
+    """Combine ICU and lab item catalogs with the source table for each item."""
 
     d_items = pl.read_csv(
         raw_data_dir / "icu/d_items.csv.gz", infer_schema_length=None
@@ -274,14 +226,10 @@ def _load_raw_catalog(raw_data_dir: Path) -> pl.DataFrame:
 
 
 def _search_candidates(catalog: pl.DataFrame, terms: list[str]) -> pl.DataFrame:
-    """Case-insensitive label keyword search, one pass per term, ranked by how many of that
-    term's keyword tokens appear in the label (OR to cast the net -- a token missing from an
-    otherwise-real hit shouldn't drop it entirely, e.g. "White Blood Cell Count" vs the
-    catalog's "White Blood Cells" is missing "count" -- but ranked so a full-token match sorts
-    to the top instead of being buried under every label containing just one common token (a
-    flat OR ranked by nothing, M4_grid's own keyword_fallback design, let "Heart Rate" get
-    buried under every "...Rate" label -- Respiratory Rate, Medication Infusion Rate, ...).
-    Rows are deduplicated by (itemid, linksto), keeping the best-ranked term's match info."""
+    """Rank catalog labels by the number of matching keywords, ignoring case.
+
+    Allow partial matches and retain the best match for each (itemid, linksto).
+    """
 
     frames = []
     for term in terms:
@@ -316,8 +264,7 @@ def _search_candidates(catalog: pl.DataFrame, terms: list[str]) -> pl.DataFrame:
 
 
 def _allowed_source_tables(reconstruction_type: str) -> set[str]:
-    """Source tables plausible for a grid feature class -- mirrors
-    grid.build.extract_numeric/extract_indicator/extract_rate's own TABLE_ALIASES scope."""
+    """Return eligible source tables for a grid feature class."""
 
     if reconstruction_type in {"direct_numeric", "derived_output_rate"}:
         return {"chartevents", "labevents", "outputevents"}
@@ -339,9 +286,7 @@ def _pipe_unique(values, limit: int | None = None) -> str:
 
 
 def load_feature_seed(path: Path | None = None) -> pl.DataFrame:
-    """Load iCareFM Table S3 feature seed rows -- same 129-row, dataset-agnostic list aumcdb
-    ships (tag/name/type/organ_system/target_unit are properties of the feature, not the
-    dataset); reused verbatim rather than duplicated, per the port plan's Stage 2 notes."""
+    """Load the shared iCareFM Table S3 feature list."""
 
     feature_path = path or DEFAULT_FEATURE_LIST
     features = pl.read_csv(feature_path)
@@ -520,9 +465,7 @@ def write_manifest_review_markdown(
     candidate_examples_path: Path,
     output_path: Path,
 ) -> None:
-    """Write a human-curation Markdown file with decision placeholders -- same review-cycle role
-    as M4_grid's own mimic_grid_feature_manifest_review.md (a fresh candidate list from this
-    from-scratch builder, not that file; see module docstring)."""
+    """Write the candidate list as Markdown with space for review decisions."""
 
     lines = [
         "# MIMIC-IV Grid Feature Manifest Candidate Review",
@@ -530,9 +473,8 @@ def write_manifest_review_markdown(
         f"Source manifest: `{manifest_path}`",
         f"Source candidate examples: `{candidate_examples_path}`",
         "",
-        "This file is for manual review of stage-1 candidate matching for the iCareFM-style hourly-grid MIMIC-IV port.",
-        "Matches are raw MIMIC-IV item-catalog rows (icu/d_items.csv.gz, hosp/d_labitems.csv.gz), found by label keyword search.",
-        "The matches are broad source candidates, not final extraction decisions. A noisy match here means a stricter per-feature source selection is still needed.",
+        "Candidates come from keyword searches of MIMIC-IV item labels in icu/d_items.csv.gz and hosp/d_labitems.csv.gz.",
+        "Review the source, specimen and units before marking a candidate for extraction.",
         "",
         "## Format Template",
         "",

@@ -1,27 +1,11 @@
-"""Regression test: run build-amsterdam-vocab against a real AmsterdamUMCdb release and diff the
-result against the packaged reference vocabulary.
+"""Compare a vocabulary rebuilt from AmsterdamUMCdb with the packaged reference.
 
-Unlike the other vocab_pipeline tests, this one exercises the real raw data rather than tiny
-synthetic fixtures -- it is what actually validates the resolver + policy engine against
-production data, not just wiring. Raw AmsterdamUMCdb data is large (tens of GB) and not part of
-this repository, so the test is skipped unless the environment points at a real release:
+Set METAICU_AUMC_REGRESSION_RAW_DIR, METAICU_AUMC_REGRESSION_EXTERNAL_ROOT
+and METAICU_AUMC_REGRESSION_OMOP_VOCAB_DIR to the raw CSVs, external evidence
+and Athena vocabulary directories. This test scans the full raw tables.
 
-    METAICU_AUMC_REGRESSION_RAW_DIR       raw AmsterdamUMCdb CSV directory
-    METAICU_AUMC_REGRESSION_EXTERNAL_ROOT external evidence root (AMSTEL/AmsterdamUMCdb/BlendedICU)
-    METAICU_AUMC_REGRESSION_OMOP_VOCAB_DIR local Athena/OMOP vocabulary export
-
-Run on an HPC batch job (source-vocabulary extraction scans the full raw tables), e.g.:
-
-    METAICU_AUMC_REGRESSION_RAW_DIR=/path/to/raw \
-    METAICU_AUMC_REGRESSION_EXTERNAL_ROOT=/path/to/externals \
-    METAICU_AUMC_REGRESSION_OMOP_VOCAB_DIR=/path/to/omop_vocab \
-    python -m unittest tests.real_data.tokenized.vocab.test_vocab_build_regression -v
-
-`run.allow_unresolved_source_tokens=true` is used because the current release has a known,
-documented residual gap against the packaged reference -- see docs/aumc_vocab_rebuild_handoff.md,
-"Open issue". The bounds below are that gap's baseline, not an exact-match requirement: they
-should only need updating if the gap is deliberately fixed (should shrink) or the raw release
-changes in a way that needs review (should not silently grow).
+The audit permits unresolved source tokens and checks upper bounds on
+missing and extra mappings.
 """
 
 from __future__ import annotations
@@ -48,8 +32,7 @@ RAW_DIR_ENV = "METAICU_AUMC_REGRESSION_RAW_DIR"
 EXTERNAL_ROOT_ENV = "METAICU_AUMC_REGRESSION_EXTERNAL_ROOT"
 OMOP_VOCAB_DIR_ENV = "METAICU_AUMC_REGRESSION_OMOP_VOCAB_DIR"
 
-# Baseline for the documented, known residual gap (see module docstring). Upper bounds, not
-# exact counts: a real fix should shrink these; an unexplained increase indicates a regression.
+# Allow fewer differences as mapping coverage improves.
 MAX_EXTRA_IN_BUILD = 350
 MAX_MISSING_IN_BUILD = 300
 

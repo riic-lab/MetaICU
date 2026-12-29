@@ -1,7 +1,4 @@
-"""Integration test for metaicu.joint_grid.assemble.write_debug_subset: builds a real joint
-output (via write_joint_outputs, same helper as test_joint_assemble_integration.py) with enough
-admissions to have a meaningful los_hours spread per cohort, then derives a debug subset from it
-and checks the two-tier sampling rule end to end against real files on disk."""
+"""Check two-stage sampling by length of stay on the assembled joint grid."""
 
 from __future__ import annotations
 
@@ -27,9 +24,7 @@ _SCHEMA = {
 def _write_cohort_output(
     output_dir: Path, n_admissions: int, los_hours_start: int
 ) -> None:
-    """n_admissions admissions, all in "train", los_hours = los_hours_start..los_hours_start+n-1,
-    each admission with exactly 1 hourly row (n_rows/hour don't matter for the sampling rule --
-    only los_hours does)."""
+    """Build training admissions with one hourly row each and increasing los_hours."""
     output_dir.mkdir(parents=True, exist_ok=True)
     admission_ids = list(range(1, n_admissions + 1))
     los_hours = [float(los_hours_start + i) for i in range(n_admissions)]
@@ -127,9 +122,7 @@ class WriteDebugSubsetIntegrationTests(unittest.TestCase):
     def test_short_admissions_from_aumcdb_survive_despite_mimic_being_longer(
         self,
     ) -> None:
-        # A pooled (not per-source) threshold/decile split would let MIMIC-IV's much longer
-        # los_hours push AUMCdb's short admissions entirely below any pooled decile boundary that
-        # matters; per-source stratification must keep AUMCdb's own short end represented.
+        # Stratify each cohort separately so shorter AmsterdamUMCdb stays remain represented.
         metadata = pl.read_csv(self.outputs["metadata"])
         aumc_los = metadata.filter(pl.col("source") == "aumcdb")["los_hours"].to_list()
         self.assertTrue(any(los <= 10.0 for los in aumc_los))
@@ -149,8 +142,7 @@ class WriteDebugSubsetIntegrationTests(unittest.TestCase):
         self.assertGreater(
             summary["per_source"]["aumcdb"]["los_hours_tail_threshold"], 0
         )
-        # tiny fixture (60 admissions/source) can't realistically hit microbatch_size=64 per
-        # decile -- this just proves the summary carries the numbers a caller would check.
+        # Check reported batch sizes even when each decile holds less than one batch.
         self.assertEqual(summary["microbatch_size"], 64)
 
 

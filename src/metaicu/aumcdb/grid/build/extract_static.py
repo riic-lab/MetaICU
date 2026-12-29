@@ -1,26 +1,8 @@
-"""
-admission_context raw extraction: seven static/demographic fields (age, weight, height, sex,
-adm_urgency, adm_origin, ethnic), with the six available values recovered from admissions.csv per
-the manifest's resolved bin-median / category-collapse policies. No itemid-vocabulary matching
-applies here (see each feature's manifest Notes -- "source is a static admissions-table column,
-not a vocab-matched observation"), so this bypasses grid.build.manifest_parser's generic
-keep_matches parsing entirely, the same way treatment_rate_formulas.py hardcodes its own policy
-outside the manifest-matching flow. `ethnic` (the 6th iCareFM Table S3 demographic) is emitted as
-structurally missing: AmsterdamUMCdb has no reliable ethnicity source (only a nationality field,
-judged a conceptual mismatch, not a valid proxy). This preserves a shared demographic interface
-without inventing ethnicity values.
+"""Extract admission-level demographics and admission context from admissions.csv.
 
-`adm_urgency`/`adm_origin` (see MIMIC's extract_static.py docstring for the full cross-cohort
-vocabulary reasoning): origin's intra-hospital ward transfer is merged into the shared
-"transferred" bucket with MIMIC's inter-facility transfer, a deliberate, accepted looseness to
-avoid a perfectly cohort-exclusive category.
-
-Per-admission (not per-hour) values -- one row per admission, not a grid contribution; the
-caller folds this into metadata.csv, not the hourly grid. Deliberately does NOT impute
-(weight/height/sex blanks stay null): per this session's design decision, mean/median
-imputation plus a missing-indicator bit is a model-layer concern (fed into a static-features
-MLP at train time), not a dataset-layer one -- consistent with grid.impute only ever
-forward-filling real observations, never fabricating a value with none behind it.
+Keep missing values as nulls. AmsterdamUMCdb records nationality, so the
+shared ethnicity field remains missing. Admission urgency and origin are
+separate categorical features.
 """
 
 import logging
@@ -53,15 +35,9 @@ HEIGHT_BIN_MEDIAN = {
     "180-189": 184.5,
     "190+": 194.5,
 }
-# adm splits into two independent categorical dims -- urgency and origin -- rather than one
-# combined cross-product, so each is estimated independently and neither leaks cohort identity via
-# a category the other cohort can never populate (ward_same_hospital/transfer, see origin below).
-# origin collapses to its top-3 raw categories + "Other" (manifest's adm section) -- everything
-# not in this dict collapses to "other"; null passes through as null (dedicated missing one-hot
-# class, same mechanism as sex). "Verpleegafdeling zelfde ziekenhuis" (intra-hospital ward
-# transfer) is merged into the shared "transferred" bucket with MIMIC's inter-facility transfer --
-# not the same clinical concept, but a deliberate, accepted merge to avoid a perfectly
-# cohort-exclusive category (see MIMIC's extract_static.py docstring for the full reasoning).
+# The shared transferred category includes ward transfers here and
+# inter-facility transfers in MIMIC-IV. This avoids a cohort-specific
+# category. Unknown non-null origins map to other.
 ORIGIN_TOP4 = {
     "Verpleegafdeling zelfde ziekenhuis": "transferred",
     "Eerste Hulp afdeling zelfde ziekenhuis": "ed",
@@ -71,12 +47,7 @@ URGENCY_LABEL = {0: "elective", 1: "emergency"}
 # Normalize Dutch source labels to the F/M schema shared with MIMIC-IV; blank remains missing.
 SEX_LABEL = {"Man": "M", "Vrouw": "F", "": None}
 
-# Fixed one-hot vocabularies for the four categorical static/demographic features, derived from
-# reviewed policies rather than empirically observed values -- guarantees a stable schema across
-# runs/splits even if a rare category happens not to appear. None of these declare their own
-# "missing" string category -- every one relies on encode.py's generic dedicated-missing class for
-# real nulls (sex and adm_urgency both have genuine nulls; adm_origin's is now null too, no longer
-# a manually-baked "missing" string, so it can't collide with the generic missing column name).
+# Fixed vocabularies keep columns stable across splits. The encoder adds a null class.
 SEX_CATEGORIES = ["F", "M"]
 ETHNIC_CATEGORIES = ["ASIAN", "BLACK", "HISPANIC_LATINO", "OTHER", "WHITE"]
 ADM_URGENCY_CATEGORIES = ["elective", "emergency"]
@@ -90,11 +61,7 @@ STATIC_CATEGORICAL_VOCAB = {
 
 
 def extract_static_features(admissions):
-    """admissions: DataFrame from grid.raw_csv.load_admissions() (or a filtered subset) --
-    must still carry the raw admissions.csv columns (agegroup/weightgroup/heightgroup/gender/
-    urgency/origin), i.e. called before any column-narrowing. Returns one row per admission:
-    admissionid, age, weight, height, sex, adm_urgency, adm_origin, ethnic -- real nulls where the
-    manifest says leave-as-missing, no imputation."""
+    """Return one row per admission using the original demographic and context fields."""
     origin_collapsed = (
         pl.when(pl.col("origin").is_null())
         .then(pl.lit(None, dtype=pl.Utf8))

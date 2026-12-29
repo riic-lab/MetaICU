@@ -1,22 +1,8 @@
-"""Hydra CLI for AmsterdamUMCdb pre-MEDS extraction.
+"""Extract AmsterdamUMCdb CSVs to pre-MEDS Parquet.
 
-Thin dispatcher: reads Hydra config, resolves paths, and calls
-``write_premeds_outputs``. All data logic lives in ``metaicu.pre_meds``.
-
-Usage examples:
-
-  # Full extraction using a workspace root:
-  build-aumc-premeds paths.parent_dir=/path/to/workspace
-
-  # Bounded test (1000 patients, all tables):
-  build-aumc-premeds paths.parent_dir=/path/to/workspace run.num_patients=1000
-
-  # Debug smoke with explicit paths and 50 k-row cap per table:
-  build-aumc-premeds \\
-      paths.raw_data_dir=/data/AmsterdamUMCdb \\
-      paths.pre_meds_dir=/workspace/data/pre-MEDS \\
-      paths.audit_dir=/workspace/audits/pre-MEDS \\
-      run.max_rows=50000
+Set paths.parent_dir to the workspace root or specify paths.raw_data_dir,
+paths.pre_meds_dir and paths.audit_dir separately. Use run.num_patients for
+a patient subset or run.max_rows to limit rows per table.
 """
 
 from __future__ import annotations

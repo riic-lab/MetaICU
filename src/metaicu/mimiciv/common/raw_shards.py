@@ -1,8 +1,4 @@
-"""Source-preserving UTF-8 gzip-CSV to parquet sharding for large MIMIC-IV tables. Mirrors
-metaicu.aumcdb.common.raw_shards's role; differs only where MIMIC's own source files differ --
-UTF-8 (not Latin-1, which polars' CSV reader cannot decode natively -- aumcdb's own raw_shards.py
-stays on pandas for that reason), gzip-compressed .csv.gz (not plain .csv; polars' native reader
-decompresses .csv.gz directly, no separate zcat/gzip step needed)."""
+"""Convert MIMIC-IV UTF-8 gzip CSV files to typed Parquet shards."""
 
 from __future__ import annotations
 
@@ -26,18 +22,11 @@ def read_gzip_csv_batches(
     partition_rows: int,
     max_rows: int | None = None,
 ) -> Iterator[pl.DataFrame]:
-    """Read one large raw .csv.gz in bounded, schema-cast batches, natively via polars (multi-
-    threaded Rust CSV parser + built-in gzip decompression) -- no pandas round-trip.
+    """Read a compressed CSV in batches, then cast each column to its source type.
 
-    schema_overrides={every column: pl.String}: reads every column as a plain string, deferring
-    all real type conversion (including "None"/"NA"/"NULL" string-vs-null handling) to
-    cast_raw_schema's own explicit per-column .cast(...)/.str.to_datetime(...) calls -- the exact
-    same division of labor the pandas version used (pandas' keep_default_na=False + na_values=[""]
-    was itself only there to match polars' own default null semantics: only a genuinely empty
-    field is null, e.g. chartevents' literal string "None" meaning "no O2 delivery device" must
-    survive as data, not become null). null_values="": explicit for clarity, since a missing
-    schema_overrides entry (a raw column not in LARGE_TABLE_RAW_SCHEMAS) would otherwise fall back
-    to polars' own type inference on that column."""
+    Only empty fields count as null. Preserve literal strings such as "None",
+    which may indicate that no oxygen delivery device was in use.
+    """
     schema_overrides = {column: pl.String for column in LARGE_TABLE_RAW_SCHEMAS[table]}
     reader = pl.read_csv_batched(
         raw_path,
@@ -140,8 +129,7 @@ def build_raw_shards_for_tables(
     max_rows: int | None,
     rebuild: bool,
 ) -> dict[str, dict[str, Any]]:
-    """Build or reuse raw shard caches for all requested large tables. tables: table name ->
-    table_file (relative path under raw_data_dir, e.g. "icu/chartevents.csv.gz")."""
+    """Build or reuse shards for tables mapped to paths relative to raw_data_dir."""
     summaries: dict[str, dict[str, Any]] = {}
     for table, table_file in tables.items():
         accumulator = build_raw_shards_for_table(

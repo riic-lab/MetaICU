@@ -1,8 +1,4 @@
-"""Candidate-map construction for the Amsterdam vocabulary pipeline.
-
-This module joins canonical source-token rows to normalized external evidence.
-It deliberately stops before ranking, semantic policy, or OMOP validation.
-"""
+"""Match AmsterdamUMCdb tokens to candidate mappings before ranking and validation."""
 
 from __future__ import annotations
 
@@ -80,7 +76,7 @@ def _read_csv(path: Path, columns: list[str]) -> pd.DataFrame:
 
 
 def load_source_vocab(path: Path) -> pd.DataFrame:
-    """Load Step 2 source vocabulary with normalized key columns."""
+    """Normalize source keys and retain integer row counts."""
 
     source = _read_csv(path, SOURCE_VOCAB_COLUMNS)
     for col in SOURCE_VOCAB_COLUMNS:
@@ -94,7 +90,7 @@ def load_source_vocab(path: Path) -> pd.DataFrame:
 
 
 def load_mapping_evidence(path: Path) -> pd.DataFrame:
-    """Load Step 3 normalized evidence with normalized key columns."""
+    """Normalize mapping keys and labels for matching against source tokens."""
 
     evidence = _read_csv(path, EVIDENCE_COLUMNS)
     for col in EVIDENCE_COLUMNS:
@@ -445,7 +441,7 @@ def unmatched_source_tokens(
 def summarize_candidates(
     source_vocab: pd.DataFrame, candidates: pd.DataFrame
 ) -> dict[str, Any]:
-    """Build a JSON-serializable summary for Step 4 outputs."""
+    """Summarize candidate coverage across source tokens and rows."""
 
     source_tokens = int(source_vocab["source_token"].nunique())
     matched_tokens = (

@@ -1,9 +1,8 @@
-"""Integration test for metaicu.joint_grid.assemble.write_joint_outputs against two hand-built
-per-cohort output directories, shaped exactly like a real write_grid_dataset_outputs() run
-(metadata.csv/feature_schema.json/tte_targets.json/train-val-test parquet shards) -- deliberately
-reusing admissionid/subject_id 10 and 1 in BOTH cohorts (a real collision scenario, not contrived
-padding) to exercise the namespacing + uniqueness-assertion path end to end, then runs the shared
-audit_grid_dataset check against the actual joint output."""
+"""Check that joint assembly disambiguates overlapping subject and admission IDs.
+
+Both cohort fixtures use admission ID 10 and subject ID 1. The assembled
+grid must pass the shared output audit.
+"""
 
 from __future__ import annotations
 
@@ -79,9 +78,7 @@ class WriteJointOutputsIntegrationTests(unittest.TestCase):
         cls.addClassCleanup(cls.tmp.cleanup)
         root = Path(cls.tmp.name)
 
-        # Deliberate raw-ID collisions: admissionid=10 and subject_id=1 both appear in AUMCdb AND
-        # MIMIC-IV's own native ID spaces (the two cohorts number admissions/patients
-        # independently -- a shared raw value is coincidence, not a real merge).
+        # Reuse the same local IDs in both cohorts.
         aumc_dir = root / "aumcdb_output"
         _write_cohort_output(
             aumc_dir,
@@ -176,20 +173,13 @@ class WriteJointOutputsIntegrationTests(unittest.TestCase):
         self.assertEqual(tte["missing"], [])
 
     def test_integrity_audit_passes(self) -> None:
-        # write_joint_outputs already calls audit_grid_dataset internally and would have raised
-        # on failure -- re-reading its own summary just confirms it reported success.
         integrity = json.loads(self.outputs["integrity"].read_text())
         self.assertTrue(integrity["passed"])
         self.assertEqual(integrity["admissions"], 4)
 
 
 class WriteJointOutputsMultiAdmissionPatientTests(unittest.TestCase):
-    """A real patient with >1 admission legitimately repeats their own (namespaced) subject_id
-    across metadata rows -- admission-grain metadata is not one-row-per-subject. This is not a
-    collision and must not raise; caught by a real 500-admission sample during Phase 6 real-data
-    verification (2 patients each had 2 admissions), where an earlier version of
-    write_joint_outputs incorrectly required subject_id to be globally unique the same way
-    admissionid is."""
+    """A subject can have multiple admissions with the same namespaced subject ID."""
 
     def test_repeated_subject_id_within_one_cohort_does_not_raise(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

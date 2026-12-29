@@ -7,7 +7,7 @@ from metaicu.common.grid.derive_targets import (
     derive_targets,
 )
 
-# Kept for callers that used the historical list name before direct bilirubin was added.
+# Compatibility alias for the original target list.
 K34_TTE_TARGETS = K35_TTE_TARGETS
 
 

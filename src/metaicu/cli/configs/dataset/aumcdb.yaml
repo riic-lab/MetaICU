@@ -1,8 +1,6 @@
 # @package _global_
-# aumcdb selection for the dataset-dispatching grid_build_dataset/grid_build_manifest CLIs.
-# Union of both commands' paths/split/run keys -- each command's own _build_config only reads
-# the subset it needs (grid_build_manifest ignores split.*/run.*, grid_build_dataset ignores
-# paths.output_manifest/paths.feature_list's manifest-specific siblings, etc).
+# The AmsterdamUMCdb manifest and grid builders share these paths.
+# Only the grid builder uses the split and run settings.
 dataset_name: aumcdb
 
 paths:

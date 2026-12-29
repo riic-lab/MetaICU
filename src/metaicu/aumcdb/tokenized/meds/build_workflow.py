@@ -483,7 +483,7 @@ def _write_split_global_audits(
 
 
 def write_split_meds_outputs(config: SplitMEDSConfig) -> dict[str, Path]:
-    """Run train/val/test MEDS conversion with train-frozen numeric quantiles."""
+    """Convert all splits to MEDS using quantile boundaries fitted on the training set."""
     total_start = time.perf_counter()
     _preflight_split(config)
     config.metadata_dir.mkdir(parents=True, exist_ok=True)

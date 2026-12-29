@@ -1,31 +1,8 @@
-"""Regression test: run the MIMIC-IV grid pipeline against a real MIMIC-IV pre_MEDS export and
-confirm two independent extractions of the same bounded sample are byte-identical.
+"""Compare two independent MIMIC-IV grid extractions using the same sample and seed.
 
-Unlike aumcdb's real_data vocab regression (tests/real_data/aumcdb/tokenized/vocab/
-test_vocab_build_regression.py), there is no long-lived reference artifact committed to this
-repo to diff against yet -- the validated baseline from the M4_grid port (test_10k_output_v8_stage3,
-~779k rows) lives outside the repository in dataset_EDA/M4_grid/, not as a packaged fixture.
-Committing a frozen reference dataset here is a follow-up decision, not made unilaterally by
-this test. In the meantime, this test guards the specific property Stage 0 fixed and Stage 3
-almost silently broke: given the same seed, two runs must produce EXACTLY the same output --
-any nondeterminism (a categorical mode-tie-break regression, a raw-ingestion race, an unstable
-sort) would show up as a spurious diff here before it ever reached a real training run.
-
-Requires local MIMIC-IV pre_MEDS data:
-
-    METAICU_MIMICIV_REGRESSION_RAW_DIR         MIMIC-IV pre_MEDS export root (icu/, hosp/ subdirs)
-    METAICU_MIMICIV_REGRESSION_RAW_SHARDS_DIR  optional: an already-built raw-parquet shard cache
-                                                (see metaicu.mimiciv.common.raw_shards) -- building
-                                                one from scratch is a ~20-minute one-time cost
-                                                (the full chartevents/labevents tables), so point
-                                                this at an existing cache to skip that on repeat
-                                                runs. Unset: builds a fresh cache in a temp dir.
-
-Run on an HPC batch job (a full run touches the multi-GB chartevents/labevents tables), e.g.:
-
-    METAICU_MIMICIV_REGRESSION_RAW_DIR=/path/to/pre_MEDS \
-    METAICU_MIMICIV_REGRESSION_RAW_SHARDS_DIR=/path/to/raw_shards \
-    python -m unittest tests.real_data.mimiciv.grid.test_grid_build_regression -v
+Set METAICU_MIMICIV_REGRESSION_RAW_DIR to the pre-MEDS export containing
+icu/ and hosp/. Set METAICU_MIMICIV_REGRESSION_RAW_SHARDS_DIR to reuse a
+Parquet cache. Otherwise the test builds one from the full source tables.
 """
 
 from __future__ import annotations

@@ -163,12 +163,7 @@ def _elapsed(start: float) -> str:
 
 
 def _ensure_split_manifest(config: PreMedsConfig) -> dict[str, Path] | None:
-    """Create the subject split manifest for split-aware pre-MEDS runs.
-
-    Split generation is a pre-MEDS substage: downstream pre-MEDS code still
-    consumes the stable ``subject_id, split`` artifact, while normal users do
-    not need to run a separate split command.
-    """
+    """Create the subject_id and split manifest as part of pre-MEDS extraction."""
     if not config.split_outputs:
         return None
     if config.split_path is None:
@@ -613,7 +608,7 @@ def write_premeds_outputs(config: PreMedsConfig) -> dict[str, Path]:
     epoch_map = load_epoch_map(config.epoch_map)
     split_manifest = _load_split_manifest(config.split_path)
 
-    # Phase 1: admissions (prerequisite for anchor joins in all subsequent phases).
+    # Each event table needs the admission timestamps as anchors.
     step_start = time.perf_counter()
     _log(
         f"{step_index}/{total_steps} admissions and patient"
@@ -651,7 +646,7 @@ def write_premeds_outputs(config: PreMedsConfig) -> dict[str, Path]:
     )
     step_index += 1
 
-    # Phase 2: small tables (read entirely into memory).
+    # Read each small table in memory.
     step_start = time.perf_counter()
     _log(
         f"{step_index}/{total_steps} small tables: freetextitems, processitems, procedureorderitems"
@@ -666,7 +661,7 @@ def write_premeds_outputs(config: PreMedsConfig) -> dict[str, Path]:
     _log(f"{step_index}/{total_steps} small tables done in {_elapsed(step_start)}")
     step_index += 1
 
-    # Phase 3: large tables (chunked latin1 CSV → partitioned parquet).
+    # Stream large tables into Parquet partitions.
     step_start = time.perf_counter()
     _log(f"{step_index}/{total_steps} large tables: numericitems, listitems, drugitems")
     large_summaries: dict[str, Any] = {}

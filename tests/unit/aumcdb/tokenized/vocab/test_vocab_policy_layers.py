@@ -1,6 +1,4 @@
-"""Tests for baseline target resolution, the Tier-1 policy rules, manifest replay, and the
-supplied-vocabulary validation contract (see docs/aumc_vocab_rebuild_handoff.md).
-"""
+"""Check baseline resolution, policy rules, manifest replay and vocabulary validation."""
 
 from __future__ import annotations
 

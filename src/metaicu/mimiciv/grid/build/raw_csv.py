@@ -1,13 +1,4 @@
-"""Compatibility imports for shared MIMIC-IV raw-table access.
-
-Grid extraction now uses the persistent parquet-shard cache under metaicu.mimiciv.common
-instead of a per-run zcat|awk itemid-prefilter (collect_all_itemids/prefetch_large_table/
-_awk_prefilter_to_dataframe are gone -- the shard cache subsumes their purpose at a coarser,
-cross-run granularity; itemid scoping now happens downstream in each extract_* module's own
-.filter() call, not in this layer). New shared code belongs under metaicu.mimiciv.common; this
-module keeps the grid import surface stable, mirroring metaicu.aumcdb.grid.build.raw_csv's own
-compatibility-shim role exactly.
-"""
+"""Expose the shared MIMIC-IV table readers and load NDC-selected prescriptions."""
 
 import logging
 

@@ -1,11 +1,8 @@
-"""Canonical OMOP concept namespace formatting -- a deterministic rule over resolved concepts.
+"""Use the local Athena CONCEPT.csv to assign OMOP vocabulary namespaces.
 
-Rewrites the legacy ``OMOP//OMOP_CONCEPT//{id}`` namespace to the canonical
-``OMOP_CONCEPT//{vocabulary_id}//{id}`` form the supplied-vocabulary contract requires. The real
-``vocabulary_id`` comes from a live CONCEPT.csv lookup (``omop_validation.py``), so this rule
-responds to the configured OMOP/Athena export rather than a frozen mapping. A concept_id absent
-from the local export is left in the legacy namespace untouched (never emitted -- enforced by
-validation.py).
+Replace OMOP//OMOP_CONCEPT//{id} with OMOP_CONCEPT//{vocabulary_id}//{id}.
+Unknown IDs retain their original namespace. Validation prohibits emitting
+such tokens.
 """
 
 from __future__ import annotations

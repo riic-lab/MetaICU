@@ -1,9 +1,7 @@
-"""Lab token_role assignment -- keyed on the Amsterdam source prefix, not the target vocabulary.
+"""Assign dynamic_event/lab to emitted LAB// source tokens.
 
-Every emitted ``LAB//`` source token must carry ``token_role=dynamic_event/lab`` (see
-docs/policy_decisions.md). A non-lab row that happens to map to a LOINC concept (e.g. a fluid
-output measurement) must NOT receive this role -- the role is a property of what Amsterdam table
-and prefix the row came from, not of the destination vocabulary.
+A LOINC mapping alone does not establish a lab measurement. Fluid output
+measurements, for example, can also map to LOINC.
 """
 
 from __future__ import annotations

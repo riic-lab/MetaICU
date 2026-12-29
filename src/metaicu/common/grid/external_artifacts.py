@@ -1,21 +1,9 @@
-"""Reuse a previously-built grid dataset's numerical processing artifacts (scalers.pkl,
-categorical_encoding.csv, feature_schema.json, metadata.csv's train-admission count) when
-building another dataset. Each cohort's total weight is proportional to the square root of
-its training admission count, as in the joint build.
+"""Pool training statistics with a completed grid dataset.
 
-A tag entirely absent from the external artifacts (a genuinely new feature the other dataset
-never had) is simply left OUT of the returned external_scalers dict -- scale_grid/
-scale_static_features's own existing external_scalers.get(tag) fallback already fits it solo on
-this dataset's own train split, no special-casing needed here.
-
-Treatment-rate (QuantileTransformer) tags can't be pooled from a fitted transformer object the
-way pooled_fit_treatment pools two RAW value arrays -- there's no "raw values" left once a
-transformer is fit. synthetic_treatment_values approximates them by inverse-transforming a dense
-uniform quantile grid, standing in for "the external dataset's raw values" so the existing,
-unmodified pooled_fit_treatment can run unchanged; _replication_counts' own k_c ~ w_c/n_c
-proportionality (metaicu.common.grid.pool_scale) means the exact choice of how many synthetic points to
-draw does not bias the resulting external-vs-own weight ratio, only how finely the external
-dataset's shape is resolved.
+Each cohort's weight is proportional to the square root of its training
+admission count. Approximate external positive treatment rates by sampling
+the fitted inverse CDF at evenly spaced quantiles. Features absent from
+the external build use the local training split alone.
 """
 
 from __future__ import annotations
@@ -33,9 +21,8 @@ from metaicu.common.grid.pool_scale import pooled_fit_treatment, pooled_mean_std
 from metaicu.common.grid.schema_union import compute_union_categorical_vocab
 
 SYNTHETIC_TREATMENT_SAMPLES = (
-    2000  # exceeds a fitted QuantileTransformer's own n_quantiles cap
+    2000  # Sample at a finer resolution than the 1,000 fitted quantiles.
 )
-# (<=1000), so this isn't the resolution bottleneck
 
 
 @dataclass
@@ -47,8 +34,7 @@ class ExternalArtifacts:
 
 
 def load_external_artifacts(artifacts_dir: Path) -> ExternalArtifacts:
-    """artifacts_dir: a previously-completed single-dataset grid build's output_dir (has
-    scalers.pkl, feature_schema.json, categorical_encoding.csv, metadata.csv)."""
+    """Load the saved scalers, feature schema, vocabulary and training admission count."""
     artifacts_dir = Path(artifacts_dir)
     with open(artifacts_dir / "scalers.pkl", "rb") as f:
         scalers = pickle.load(f)
@@ -84,16 +70,13 @@ def load_external_artifacts(artifacts_dir: Path) -> ExternalArtifacts:
 def synthetic_treatment_values(
     quantile_transformer, n_synthetic: int = SYNTHETIC_TREATMENT_SAMPLES
 ) -> np.ndarray:
-    """Draws n_synthetic values from quantile_transformer's own fitted inverse CDF, as a stand-in
-    for the raw positive training values it was originally fit on (not retained on disk)."""
+    """Approximate the external training distribution on a uniform quantile grid."""
     quantiles = np.linspace(1e-4, 1 - 1e-4, n_synthetic).reshape(-1, 1)
     return quantile_transformer.inverse_transform(quantiles).ravel()
 
 
 def train_values(df: pl.DataFrame, train_admission_ids, tag: str) -> np.ndarray:
-    """df: any DataFrame carrying `tag` and `admissionid`. Returns this dataset's own non-null
-    raw TRAIN-split values for tag, or an empty array if the tag isn't a column at all (e.g. a
-    structural-zero tag for this cohort)."""
+    """Return non-null training values, or an empty array if the tag is absent."""
     if tag not in df.columns:
         return np.array([])
     mask = pl.col("admissionid").is_in(list(train_admission_ids))
@@ -101,9 +84,7 @@ def train_values(df: pl.DataFrame, train_admission_ids, tag: str) -> np.ndarray:
 
 
 def _apply_log(values: np.ndarray, kind: str | None) -> np.ndarray:
-    """Mirrors {aumcdb,mimiciv}/grid/build/scale.py::_apply_log (byte-identical in both) -- kept
-    as its own tiny copy here rather than importing a dataset-specific module from this
-    dataset-agnostic one."""
+    """Apply the log transformation specified by the external scaler."""
     if kind == "log1p":
         return np.log1p(values)
     if kind == "signed_log1p":
@@ -117,21 +98,15 @@ def build_pooled_external_scalers(
     weights: dict,
     random_seed: int = 42,
 ) -> dict:
-    """pre_scale_grid: this dataset's OWN PreScaleGrid, already padded to
-    external.schema_registry by the caller (metaicu.common.grid.schema_union.pad_matches_for_cohort).
-    weights: {"external": ..., "own": ...} from metaicu.common.grid.pool_scale.compute_cohort_weights.
-    random_seed: passed to pooled_fit_treatment's QuantileTransformer.
+    """Fit pooled scalers for shared features on the schema-aligned grid.
 
-    Returns an external_scalers dict in the exact shape scale_grid/scale_static_features expect.
-    Only covers tags external.scalers has an entry for -- a tag this dataset has that the
-    external artifacts lack entirely is left out, so scale_grid's own solo-fit fallback handles
-    it unchanged."""
+    Use the cohort weights from compute_cohort_weights and pass random_seed
+    to the treatment quantile transformer. Omit local-only features so the
+    grid scaler fits them on this cohort's training split.
+    """
     external_scalers = {}
     for tag, ext_entry in external.scalers.items():
-        # scale_grid/scale_static_features skip a structural_zero tag unconditionally (own.py:
-        # "if info.get('structural_zero'): continue"), regardless of external_scalers -- computing
-        # a pooled entry for one here would just be discarded, matching how
-        # grid_build_joint_dataset.py's own _compute_pooled_scalers filters these out too.
+        # Structural zeros have no local observations to pool.
         if pre_scale_grid.matches_with_derived.get(tag, {}).get("structural_zero"):
             continue
         if ext_entry["type"] == "treatment":
@@ -162,8 +137,7 @@ def build_pooled_external_scalers(
                 "external": {"mean": ext_entry["mean"], "std": ext_entry["std"]}
             }
             if len(own_raw) > 0:
-                # Use the EXTERNAL side's own log_kind for both sides' values -- pooling two
-                # means/stds only makes sense if they're in the same transformed space.
+                # Apply the external log transformation before pooling both sets of statistics.
                 own_transformed = _apply_log(own_raw, ext_entry["log"])
                 per_side["own"] = {
                     "mean": float(np.mean(own_transformed)),
@@ -179,7 +153,7 @@ def build_pooled_external_scalers(
 
 
 def build_external_vocab(external: ExternalArtifacts, own_vocab: dict) -> dict:
-    """own_vocab: this dataset's own grid.build.encode.get_categorical_vocab(matches)."""
+    """Combine local and external categorical vocabularies."""
     return compute_union_categorical_vocab(
         {"external": external.categorical_vocab, "own": own_vocab}
     )

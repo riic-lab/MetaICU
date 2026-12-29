@@ -1,31 +1,8 @@
-"""
-A.4.2 scaling (icarefm_preprocessing_reference.md), applied to the sparse wide grid from
-grid.assemble -- must run BEFORE grid.impute, since impute's "fill remaining nulls with 0" step
-for observations (A.4.3) is only valid once 0 has a defined meaning in scaled space (population
-mean, per the paper's own justification). Fit parameters (log decision + mean/std for
-observations; quantile-transform boundaries for treatments) are always fit on the TRAIN split's
-non-null raw values only, then applied unchanged to every split -- avoids val/test leaking into
-the scaling parameters.
+"""Scale hourly features using training observations before imputation.
 
-Per A.4.2:
-  - Continuous observations (direct_numeric, derived_output_rate): log1p/signed-log1p first if
-    the tag is in LOG_TRANSFORM_TAGS (the 2026-07-14 consensus decisions in
-    audits/grid_dataset_v1/plots_v2/outlier_methods/decisions.md), then standardized
-    ((x - mean) / std, computed post-log on the train split's non-null values).
-  - Continuous treatments (treatment_rate): quantile-transformed to [0, 1] via sklearn's
-    QuantileTransformer, fit on the train split's non-null, STRICTLY POSITIVE raw values only.
-    Zero (real or later-imputed "no medication") is hard-mapped to exactly 0, bypassing the
-    fitted transform -- a transform fit on the full zero-inflated distribution would NOT map 0
-    to 0 (70-99.9% of the training mass sits at 0 for these features), so the paper's explicit
-    "0 = no medication" rule has to be enforced directly, not learned.
-  - Treatment indicators: already binary {0,1} from grid.extract_indicator -- untouched here.
-  - Categorical / admission_context: one-hot encoding (with a dedicated missing class) is a
-    separate follow-up, NOT implemented in this module yet.
-
-The iCareFM supplement requires removal of physiologically implausible values before hourly
-aggregation, but does not prescribe an IQR/MAD/percentile rule. This implementation currently
-uses the explicit broad clinical bounds in ``plausibility_bounds`` upstream of extraction.
-The separate IQR/MAD/percentile comparison remains diagnostic context; it is not applied here.
+Standardize numeric observations after any configured log transform.
+Fit treatment quantiles on positive rates and map nonpositive rates to
+zero. Preserve nulls for imputation and apply the same fit to every split.
 """
 
 import logging
@@ -37,13 +14,9 @@ from sklearn.preprocessing import QuantileTransformer
 
 log = logging.getLogger(__name__)
 
-MIN_TRAIN_VALUES = (
-    10  # below this, log a warning and leave the tag unscaled rather than fit noise
-)
+MIN_TRAIN_VALUES = 10  # Leave tags with fewer training values unscaled.
 
-# per-tag log-transform decision, transcribed from decisions.md's 2026-07-14 consensus table.
-# "log1p" for non-negative features; "signed_log1p" for features with a real negative range.
-# Absent tag = no log transform (standardize the raw value directly).
+# Use signed_log1p for features that can be negative. Unlisted tags skip the log transform.
 LOG_TRANSFORM_TAGS = {
     "po2": "log1p",
     "pco2": "log1p",
@@ -58,11 +31,7 @@ LOG_TRANSFORM_TAGS = {
     "wbc": "log1p",
     "ptt": "log1p",
     "inr_pt": "log1p",
-    # "pt" is structural_zero for AUMC (no source item) so this entry is never exercised by a
-    # solo AUMC run -- but metaicu.joint_grid.cli.build_dataset's pooled-scaler code imports
-    # LOG_TRANSFORM_TAGS from THIS module only, so a missing entry here silently dropped the
-    # log1p transform for "pt"'s pooled fit even though it's 100% MIMIC-derived and MIMIC's own
-    # LOG_TRANSFORM_TAGS already has it. Kept in sync with MIMIC's dict for that reason.
+    # Only MIMIC-IV contributes prothrombin time to the pooled fit.
     "pt": "log1p",
     "alp": "log1p",
     "alt": "log1p",
@@ -86,8 +55,7 @@ LOG_TRANSFORM_TAGS = {
     "icp": "signed_log1p",
     "cout": "log1p",
     "peep": "log1p",
-    # derived TTE targets (grid.build.derive_targets) -- non-negative ratios, same physiologically
-    # skewed shape as their raw constituents po2/urine_rate above.
+    # Derived TTE ratios.
     "pf_ratio": "log1p",
     "urine_rate_per_weight": "log1p",
 }
@@ -102,10 +70,7 @@ def _apply_log(values, kind):
 
 
 def _fit_observation_scaler(train_values, tag):
-    """train_values: 1D numpy array, non-null raw values from the TRAIN split only. Returns
-    (log_kind, mean, std); std is floored at 1.0 for a degenerate (constant) training column to
-    avoid divide-by-zero -- the standardized value is then 0 everywhere, which is correct for a
-    feature with no observed variance in training."""
+    """Return the log transform, mean and standard deviation. Use unit scale for constants."""
     log_kind = LOG_TRANSFORM_TAGS.get(tag)
     transformed = _apply_log(train_values, log_kind)
     mean = float(np.mean(transformed))
@@ -119,9 +84,7 @@ def _fit_observation_scaler(train_values, tag):
 
 
 def _apply_observation_scaler(col, log_kind, mean, std):
-    """col.to_numpy() silently turns polars nulls into NaN (no null bitmap in a plain numpy
-    array) -- fill_nan(None) at the end converts them back to real polars nulls, otherwise
-    they'd leak through as NaN and be indistinguishable from a real (if degenerate) value."""
+    """Standardize observations and convert NumPy NaNs back to Polars nulls."""
     values = col.to_numpy()
     mask = ~np.isnan(values)
     out = values.astype(np.float64, copy=True)
@@ -130,9 +93,7 @@ def _apply_observation_scaler(col, log_kind, mean, std):
 
 
 def _fit_treatment_scaler(train_values, tag, random_seed=42):
-    """train_values: 1D numpy array, non-null raw values from the TRAIN split only. Returns a
-    QuantileTransformer fit on the strictly-positive subset, or None if there are too few
-    positive training values to fit meaningfully (tag left as raw 0/1 pass-through)."""
+    """Fit positive treatment rates or return None for insufficient observations."""
     positive = train_values[train_values > 0]
     if len(positive) < MIN_TRAIN_VALUES:
         log.warning(
@@ -140,12 +101,7 @@ def _fit_treatment_scaler(train_values, tag, random_seed=42):
             f"({len(positive)}) -- quantile transform not fit, values left as raw"
         )
         return None
-    # random_state fixed (not sklearn's default None): QuantileTransformer subsamples up to
-    # `subsample` points (default 10000) when fitting on more data than that, so leaving the
-    # seed unset makes two fits on the IDENTICAL data disagree -- confirmed 2026-07-14 (hep has
-    # 324k+ nonzero training rows, well above the subsample threshold). Fixing the seed makes
-    # the fit reproducible across pipeline re-runs; it does not affect train/test leakage
-    # (train_values passed in here is already train-only, see scale_grid).
+    # Seed internal subsampling for reproducible treatment quantiles.
     qt = QuantileTransformer(
         output_distribution="uniform",
         n_quantiles=min(1000, len(positive)),
@@ -156,7 +112,7 @@ def _fit_treatment_scaler(train_values, tag, random_seed=42):
 
 
 def _apply_treatment_scaler(col, qt):
-    """See _apply_observation_scaler's docstring re: the NaN/null round-trip through numpy."""
+    """Transform positive rates, map nonpositive rates to zero and preserve nulls."""
     values = col.to_numpy()
     mask = ~np.isnan(values)
     out = values.astype(np.float64, copy=True)
@@ -173,21 +129,12 @@ def _apply_treatment_scaler(col, qt):
 def scale_grid(
     grid, matches, train_admission_ids, external_scalers=None, random_seed=42
 ):
-    """grid: wide DataFrame from grid.assemble_grid (pre-imputation -- still has true nulls
-    where a hour was never observed). matches: tag -> feature info dict from
-    grid.build.manifest_parser.parse_manifest(). train_admission_ids: iterable of admissionids in the train
-    split -- scaling parameters are fit on these rows' non-null values only. external_scalers:
-    optional {tag: scaler_entry} (same shape as this function's own return value's `scalers`,
-    e.g. from a pooled cross-cohort fit in metaicu.common.grid.pool_scale) -- when a tag has an entry
-    here, its own fit is skipped and this scaler is applied instead, via the same
-    _apply_observation_scaler/_apply_treatment_scaler used for a locally-fit tag. random_seed:
-    passed to _fit_treatment_scaler (unused when a tag's fit is skipped via external_scalers).
+    """Scale numeric observations and treatment rates, preserving nulls.
 
-    Returns (grid, scalers): grid with every direct_numeric/derived_output_rate/treatment_rate
-    column transformed in place (nulls left as null, for grid.impute to resolve next); scalers
-    is {tag: {"type": ..., ...fit params...}} -- observation entries are plain
-    JSON-serializable dicts, treatment entries additionally hold the fitted QuantileTransformer
-    object under "transformer" (not JSON-serializable -- see save_scalers)."""
+    Use an external scaler for each supplied tag. Fit the remaining tags
+    on non-null training values only. Return the grid and the scaler mapping,
+    including fitted quantile transformers for treatment rates.
+    """
     train_ids = set(train_admission_ids)
     train_mask = pl.col("admissionid").is_in(list(train_ids))
     external_scalers = external_scalers or {}
@@ -251,23 +198,12 @@ STATIC_NUMERIC_TAGS = ["age", "weight", "height"]
 
 
 def scale_static_features(admissions, train_admission_ids, external_scalers=None):
-    """admissions: DataFrame already carrying age/weight/height (from
-    grid.extract_static.extract_static_features, joined onto the main admissions frame).
-    train_admission_ids: iterable of admissionids in the train split. external_scalers: optional
-    {tag: scaler_entry} (e.g. a pooled cross-cohort fit) -- when a tag has an entry here, its own
-    fit is skipped and this mean/std is applied instead.
+    """Add standardized age, weight and height columns while retaining raw values.
 
-    Adds f"{tag}_scaled" columns (nulls preserved -- these are the same real, un-imputed nulls
-    extract_static_features leaves behind, see its docstring) alongside the existing raw
-    age/weight/height columns rather than replacing them, so metadata.csv stays usable for raw
-    filtering/interpretability (e.g. "age > 65") while also carrying the standardized version a
-    model would consume. No log transform -- age/weight/height are bin-median reconstructions
-    (already coarse/capped, e.g. weight's "110+" bin), not raw continuous measurements, and
-    aren't skewed enough to warrant it (unlike the observation features in decisions.md).
-
-    Returns (admissions, scalers) -- scalers entries are shaped like scale_grid's observation
-    entries (`{"type": "static", "log": None, "mean": ..., "std": ...}`), for a single combined
-    scalers.pkl covering the whole pipeline."""
+    Use supplied statistics where available and fit the rest on training
+    admissions. Return the admissions and scaler mapping. Missing values
+    remain null and static features receive no log transform.
+    """
     train_ids = set(train_admission_ids)
     train_mask = pl.col("admissionid").is_in(list(train_ids))
     external_scalers = external_scalers or {}
@@ -307,9 +243,7 @@ def scale_static_features(admissions, train_admission_ids, external_scalers=None
 
 
 def save_scalers(scalers, output_path):
-    """Pickles the full scalers dict (including the non-JSON-serializable QuantileTransformer
-    objects) to output_path, plus writes a human-readable JSON summary alongside it (transformer
-    objects replaced with a boolean "fitted" flag) for quick inspection without unpickling."""
+    """Save fitted scalers as a pickle and write a JSON summary without transformer objects."""
     with open(output_path, "wb") as f:
         pickle.dump(scalers, f)
 

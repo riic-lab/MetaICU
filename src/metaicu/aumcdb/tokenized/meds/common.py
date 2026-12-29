@@ -106,12 +106,7 @@ def string_bool_expr(column: str) -> pl.Expr:
 
 
 def meds_event_order_expr() -> pl.Expr:
-    """Deterministic tie-break ordering for same-timestamp events.
-
-    Admission anchor and demographic static context sort first.
-    Outcome tokens (ICU_DISCHARGE, MEDS_DEATH) sort last so each timeline
-    reads as ending at discharge/death rather than in alphabetic code order.
-    """
+    """Order simultaneous events with admission and demographics first and outcomes last."""
     code = pl.col("code").cast(pl.String)
     interval_boundary = pl.col("interval_boundary").cast(pl.String)
     token_role = pl.col("token_role").cast(pl.String)

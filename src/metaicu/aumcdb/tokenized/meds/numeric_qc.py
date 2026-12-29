@@ -1,20 +1,11 @@
-"""Numeric quality-control corrections ported from the grid pipeline's itemid-level fixes
-(grid/build/unit_conversion_overrides.py's SENTINEL_VALUES/CONDITIONAL_PERCENT_ITEMIDS/
-UNIT_FACTOR/UNIT_AFFINE, grid/build/plausibility_bounds.py's PLAUSIBLE_RANGE, and the grid
-manifest's outright-rejected itemids e.g. `pt`) -- applied here, before quantile-boundary
-fitting/application, to the same numericitems raw value grid corrects. Without this, the
-tokenized pipeline's quantile-binned tokens inherit the same unit-mislabeling, device-sentinel,
-and instrument-artifact contamination that grid found and fixed independently.
+"""Apply hourly grid quality controls before fitting or assigning numeric quantiles.
 
-Keyed by itemid -- the only key shared between the two pipelines' vocabularies. grid pools
-itemids into physiology tags (e.g. "po2"); tokenized keeps each itemid as its own separate
-OMOP-mapped token (aumc_supplied_vocab.csv), so there is no tag-name correspondence to rely on.
-Reuses grid's correction tables directly (no copy-paste) so a future grid fix stays in sync.
+The grid groups measurements by physiology tag. The MEDS vocabulary retains
+individual item IDs, so corrections use item IDs as the shared key.
 
-Correction order mirrors grid/build/extract_numeric.py's _build_numeric_from_numericitems
-exactly: itemid exclusion -> sentinel drop -> conditional fraction->percent -> factor/affine
-conversion -> plausibility bounds (post-conversion, drop-as-missing, same convention as any
-other unmeasured reading).
+Drop excluded items and sentinel values, convert fractions to percentages
+where required, apply unit factors or affine transforms, then drop values
+outside the plausibility bounds in the target units.
 """
 
 from __future__ import annotations
@@ -39,20 +30,18 @@ log = logging.getLogger(__name__)
 
 NUMERIC_RECONSTRUCTION_TYPES = ("direct_numeric", "derived_output_rate")
 
-# Manifest-rejected as an unrecoverable duplicate/contamination, never resolved as any
-# in-scope grid feature, so it never appears in parse_manifest()'s output and needs an
-# explicit exclusion here. `pt` (itemid 6789): legacy mislabeled-unit duplicate of inr_pt --
-# see aumc_grid_feature_manifest_review.md's `pt` block, match 1 (rejected 2026-07-13).
+# The grid manifest rejects item 6789 (pt), a mislabeled duplicate of
+# inr_pt. Rejected items are absent from the parsed conversion table.
 EXCLUDED_ITEMIDS = frozenset({6789})
 
 
 def build_itemid_corrections(manifest_path: Path | None = None) -> dict[int, dict]:
-    """Returns {itemid: correction} for every numericitems itemid grid has an opinion about.
+    """Map item IDs to correction rules.
 
-    correction (non-excluded) has keys: sentinel (frozenset[float]),
-    cond_percent_threshold (float|None), affine ((a,b)|None), factor (float),
-    lo (float|None), hi (float|None). Excluded itemids map to {"excluded": True} with no
-    other keys. itemid absent from the result -> no grid opinion, left uncorrected."""
+    Each rule specifies sentinel values, a conditional percentage threshold,
+    an affine transform or factor, and optional lower and upper bounds.
+    Excluded items map to {"excluded": True}. Unlisted items pass through.
+    """
     in_scope, _report = parse_manifest(
         manifest_path, reconstruction_types=NUMERIC_RECONSTRUCTION_TYPES
     )
@@ -110,16 +99,17 @@ def build_itemid_corrections(manifest_path: Path | None = None) -> dict[int, dic
 
 @lru_cache(maxsize=1)
 def load_itemid_corrections(manifest_path: Path | None = None) -> dict[int, dict]:
-    """Cached wrapper -- the grid manifest is parsed once per process, not once per split/phase."""
+    """Cache the most recently parsed correction table across splits."""
     return build_itemid_corrections(manifest_path)
 
 
 def apply_itemid_corrections(
     df: pl.DataFrame, corrections: dict[int, dict]
 ) -> pl.DataFrame:
-    """df: raw numericitems rows with `itemid` and `value` columns (any point before quantile
-    boundary fitting/application). Returns a df with the same columns, `value` corrected and
-    excluded/implausible/sentinel rows dropped."""
+    """Correct raw numericitems values by itemid while preserving the column schema.
+
+    Drop excluded items, sentinel values and out-of-range measurements.
+    """
     if not corrections or df.is_empty():
         return df
 

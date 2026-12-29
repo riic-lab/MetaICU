@@ -1,11 +1,4 @@
-"""Reusable raw-MIMIC-IV to hourly-grid workflow.
-
-The workflow consumes the reviewed feature manifest, extracts raw source rows, applies
-feature-specific harmonization and plausibility filters, then writes split-specific hourly
-grid parquet shards. The CLI only resolves Hydra settings and invokes this module. Mirrors
-metaicu.aumcdb.grid.build.build_workflow's shape; differs where M4_grid's own pipeline differs
-from aumcdb's (no unit_of_analysis -- see GridDatasetConfig's docstring).
-"""
+"""Extract MIMIC-IV features and write split-specific hourly grids and metadata."""
 
 from __future__ import annotations
 
@@ -66,11 +59,7 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class GridDatasetConfig:
-    """Resolved inputs and runtime settings for one MIMIC-IV grid-dataset build. No
-    unit_of_analysis -- M4_grid's split is unconditionally by subject_id
-    (grid.build.split.assign_splits) and its shard/metadata output is unconditionally
-    admission-grain; unlike aumcdb, M4_grid never had a subject-grain output mode, so there's
-    nothing for this field to select between."""
+    """Configure stay-level output with patient-level split assignment."""
 
     raw_data_dir: Path
     output_dir: Path
@@ -88,10 +77,8 @@ class GridDatasetConfig:
     val_frac: float = 0.1
     test_frac: float = 0.1
     random_seed: int = (
-        42  # drives admission subsampling, split assignment, and treatment
+        42  # Seed for admission sampling, splitting and quantile fitting.
     )
-    # (QuantileTransformer) scaler fitting -- one knob for every random
-    # component in this pipeline
     features: tuple[str, ...] = ()
     reconstruction_types: tuple[str, ...] = ()
     apply_inclusion_criteria: bool = True
@@ -158,9 +145,7 @@ def _write_shards(
     output_dir: Path,
     patients_per_file: int,
 ) -> dict[int, dict[str, int | str]]:
-    """Flat, numbered parquet shards (0.parquet, 1.parquet, ...) -- no per-admission subfolder,
-    matching AUMC_pipeline's file-level convention. Returns {admissionid: {"shard_file": ...,
-    "n_rows": ...}} for the metadata.csv sidecar."""
+    """Write numbered Parquet shards and return the shard name and row count for each stay."""
     shard_info: dict[int, dict[str, int | str]] = {}
     for shard_idx, start in enumerate(
         range(0, len(admission_ids_sorted), patients_per_file)
@@ -187,13 +172,11 @@ def _write_metadata(
     shard_info: dict[int, dict[str, int | str]],
     output_path: Path,
 ) -> None:
-    """age/weight/height are written in raw units (metadata.csv's whole point is human-readable
-    filtering, e.g. "age > 65") plus, if grid.scale.scale_static_features ran (config.scale), a
-    f"{tag}_scaled" column alongside each. outcome = hospital_expire_flag (died during THIS
-    admission) -- matches AUMCdb's own admission-scoped outcome (see
-    aumcdb/grid/build/build_workflow.py's _assign_admission_scoped_death), not AUMCdb's raw
-    patient-level dateofdeath. ethnic is the reviewed five-group collapse of admissions.race plus
-    missing."""
+    """Write one row per ICU stay with hospital_expire_flag as the outcome.
+
+    Keep age, weight and height in their original units alongside any
+    standardized columns. Group admissions.race into five categories plus missing.
+    """
     scaled_cols = [
         c
         for c in ("age_scaled", "weight_scaled", "height_scaled")
@@ -210,11 +193,7 @@ def _write_metadata(
             "shard_file": info["shard_file"],
             "los_hours": row["true_los_hours"],
             "outcome": "died" if row["hospital_expire_flag"] == 1 else "alive",
-            "outcome_scope": "admission",  # always "admission" -- MIMIC-IV's grid is unconditionally
-            # admission-grain, no subject-level mode exists here. Present for a uniform contract
-            # with AUMCdb's metadata.csv, which can carry "any_time" instead (see its
-            # _write_metadata_by_subject) -- consumers should assert this column before trusting
-            # `outcome` for a per-admission label.
+            "outcome_scope": "admission",
             "n_rows": info["n_rows"],
             "age": row["age"],
             "weight": row["weight"],
@@ -234,15 +213,10 @@ def _write_metadata(
 
 
 def build_pre_scale_grid(config: GridDatasetConfig) -> PreScaleGrid:
-    """Extraction and assembly through presence-mask capture -- everything write_grid_dataset_outputs
-    always did up to (not including) scaling. Config validation stays here, unchanged, so a failing
-    config still fails before any extraction runs, same as before this function existed.
+    """Validate the configuration and assemble the hourly grid and observation masks.
 
-    Static feature scaling (scale_static_features) is deliberately NOT done here even though it
-    used to run before this point in the pre-split code -- nothing between its old call site and
-    scale_grid's ever reads the `_scaled` columns or mutates the raw age/weight/height columns it's
-    based on, so moving it into finish_grid_dataset (alongside scale_grid) is behavior-preserving
-    and lets both static and grid scaling take the same external_scalers path uniformly."""
+    finish_grid_dataset scales both static and hourly features.
+    """
     if config.patients_per_file <= 0:
         raise ValueError("patients_per_file must be positive")
     if config.raw_shard_rows <= 0:
@@ -326,9 +300,7 @@ def build_pre_scale_grid(config: GridDatasetConfig) -> PreScaleGrid:
     )
     train_ids = admissions.filter(pl.col("split") == "train")["admissionid"].to_list()
 
-    # sex/adm_urgency/adm_origin/ethnic one-hot encoded on a side copy (demo_source), never on
-    # `admissions` itself -- metadata.csv (via _write_metadata) still needs the human-readable
-    # collapsed values.
+    # Keep the original admission categories for metadata.csv.
     demo_source = admissions.select(
         ["admissionid", "sex", "adm_urgency", "adm_origin", "ethnic"]
     )
@@ -377,17 +349,11 @@ def finish_grid_dataset(
     external_scalers: dict | None = None,
     external_vocab: dict | None = None,
 ) -> dict[str, Path]:
-    """Scale (using external_scalers per tag when supplied -- e.g. a pooled cross-cohort fit from
-    metaicu.common.grid.pool_scale -- instead of fitting on this cohort's own train split), impute,
-    one-hot (using external_vocab in place of this cohort's own categorical vocab when supplied),
-    and write every output artifact. external_scalers=None/external_vocab=None reproduces exactly
-    what write_grid_dataset_outputs always did.
+    """Scale, impute and encode the grid, then write the dataset.
 
-    config.output_dir is (re-)ensured here rather than assumed from build_pre_scale_grid's own
-    _prepare_output_dir call -- callers may build a PreScaleGrid some other way (e.g. a hand-built
-    one in a test) and call this function directly, without ever going through
-    build_pre_scale_grid; mkdir with exist_ok=True is a no-op for the normal wrapper path, where
-    the directory already exists by this point."""
+    Use supplied scalers and categorical vocabularies when available.
+    Otherwise fit scalers on this cohort's training split and use its vocabulary.
+    """
     config.output_dir.mkdir(parents=True, exist_ok=True)
     grid = pre_scale_grid.grid
     matches = pre_scale_grid.matches
@@ -438,15 +404,9 @@ def finish_grid_dataset(
             encoding_schema, config.output_dir / "categorical_encoding.csv"
         )
 
-    # Prepend the static/demographic features onto every hourly row of their admission, so each
-    # per-timestep sample carries patient context directly rather than only living in
-    # metadata.csv. Numeric columns 0-fill remaining nulls when scaled (0 = population mean
-    # post-standardization, same A.4.3 convention as the rest of the grid); unscaled, real nulls
-    # are left as-is. A tag is only actually scaled if scale_static_features found >=
-    # MIN_TRAIN_VALUES train values to fit on (see its own "not scaled" skip) -- checking scalers
-    # itself, not just config.scale, avoids both a ColumnNotFoundError on the never-created
-    # f"{tag}_scaled" column and 0-filling raw-unit nulls as if they were a population mean in
-    # standardized space.
+    # Attach static features to each hourly row. Only fitted numeric features
+    # have a scaled column and a zero corresponding to the training mean.
+    # Keep raw nulls for features with too few observations to fit a scaler.
     numeric_static_cols = [
         f"{tag}_scaled"
         if config.scale and scalers.get(tag, {}).get("type") == "static"
@@ -559,9 +519,7 @@ def finish_grid_dataset(
         ]
     schema_path.write_text(json.dumps(schema, indent=2, sort_keys=True))
 
-    # MIMIC's own K=35 TTE pretraining target manifest (grid.derive_targets.MIMIC_K35_TTE_TARGETS).
-    # bili_dir is a real, shared target in both cohorts (~6% observed admissions each, not a
-    # structural zero in AUMCdb) -- kept at K=35 for both, no AUMC/MIMIC target-list asymmetry.
+    # Save the ordered TTE targets and their observation masks.
     tte_present = set(matches_with_derived) | {
         "age",
         "weight",
@@ -632,17 +590,11 @@ def finish_grid_dataset(
 
 
 def write_grid_dataset_outputs(config: GridDatasetConfig) -> dict[str, Path]:
-    """Build a split-aware hourly MIMIC-IV grid and write data, metadata, and audit summaries.
+    """Build the hourly grid and write data, metadata and audit summaries.
 
-    config.external_artifacts_dir=None reproduces exactly what this function always did. When
-    set, it points at a PREVIOUSLY-completed single-dataset grid build's output_dir (own or
-    another cohort's) -- this run's own per-tag statistics are pooled with that build's saved
-    scalers.pkl/categorical_encoding.csv/feature_schema.json via the same 1/sqrt(n_train_admissions)
-    weighting metaicu.common.grid.pool_scale uses for a joint build, rather than fitting solely on this
-    run's own train split. Mirrors grid_build_joint_dataset.py's own pad-then-pool sequencing:
-    pad this cohort's matches to the union of its own tags and the external schema's (re-running
-    materialize_structural_zero_columns/capture_presence_mask on the padded dict, since the grid
-    was already assembled from the UNPADDED dict), then pool statistics, then finish."""
+    With external_artifacts_dir, align the grid to the union of both schemas
+    before pooling training statistics with the supplied dataset.
+    """
     pre_scale_grid = build_pre_scale_grid(config)
     external_scalers = None
     external_vocab = None

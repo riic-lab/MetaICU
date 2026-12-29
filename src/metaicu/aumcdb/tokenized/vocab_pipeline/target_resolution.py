@@ -1,16 +1,9 @@
-"""Baseline target resolution: join the extracted source vocabulary to a resolved mapping.
+"""Join extracted AmsterdamUMCdb source tokens to reviewed OMOP mappings.
 
-Known scope limit (see docs/aumc_vocab_rebuild_handoff.md, "Stage 4: Baseline Target
-Resolution"): the historical OMOP-validated candidate ranking that produces this baseline
-(concept existence/validity checks, standard/non-standard "Maps to" resolution, safe-replacement
-downgrades -- historically scripts 08/09/11/12/14/16) is its own large sub-pipeline that was not
-re-implemented from scratch here. Its already-verified *output*, for the current AmsterdamUMCdb
-source-token universe, is packaged as a versioned reference (``data/policy_manifests/
-tier0_baseline_resolution.csv``) and joined onto the freshly-extracted source vocabulary below.
-Row counts, source-token identity, and everything downstream (the policy layers in ``policies/``)
-are still computed fresh from raw data every run -- only this one baseline-ranking layer is a
-frozen reference rather than freshly re-derived. Reproducing that ranking sub-pipeline as
-genuinely dynamic code is tracked as follow-on work in the handoff doc.
+The build uses the candidate rankings packaged in
+data/policy_manifests/tier0_baseline_resolution.csv. It recomputes token
+identities and counts from raw data, then applies the policy layers to
+the mapped tokens. It does not rerank OMOP candidates.
 """
 
 from __future__ import annotations
@@ -43,12 +36,10 @@ def resolve_baseline_targets(
     baseline_resolution: pd.DataFrame,
     allow_unresolved_source_tokens: bool = False,
 ) -> pd.DataFrame:
-    """Join baseline policy fields onto every extracted source token.
+    """Join baseline policy fields by source_token.
 
-    Every source token in ``source_vocab`` must have a baseline entry unless
-    ``allow_unresolved_source_tokens`` is set -- a new source token with no rule and no reviewed
-    decision must fail the build loudly by default (per the handoff doc's "Changed Dataset
-    Releases" policy), not silently emit as an untyped/unmapped token.
+    Missing mappings raise ValueError by default. With allow_unresolved_source_tokens,
+    unmatched rows remain in the vocabulary as metadata only.
     """
 
     missing = set(source_vocab["source_token"]) - set(

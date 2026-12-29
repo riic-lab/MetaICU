@@ -1,8 +1,4 @@
-"""Tests for the iCareFM-style MIMIC-IV grid feature manifest. Mirrors
-tests/integration/aumcdb/grid/test_grid_manifest.py, adapted for a real architectural difference:
-metaicu.mimiciv.grid.manifest searches MIMIC's own raw item catalogs (icu/d_items.csv.gz,
-hosp/d_labitems.csv.gz) directly by label keyword, not aumcdb's vocab-chaining
-(source_vocab/supplied_vocab/openicu_root) -- see that module's docstring for why."""
+"""Check MIMIC-IV grid feature matching by label in d_items and d_labitems."""
 
 from __future__ import annotations
 
@@ -160,16 +156,12 @@ class GridManifestTests(unittest.TestCase):
         manifest, candidates, summary = build_feature_manifest(self._config())
 
         self.assertEqual(_row(manifest, "ethnic")["reconstruction_type"], "unavailable")
-        # unlike AUMC (no reliable ethnicity field at all), MIMIC-IV's admissions.race IS
-        # resolvable -- mapping_status reflects that even though reconstruction_type stays
-        # "unavailable" (ethnic bypasses the 5 mechanically-extractable types either way).
+        # admissions.race is a source candidate outside the hourly extractors.
         self.assertEqual(
             _row(manifest, "ethnic")["mapping_status"], "source_candidates_found"
         )
         self.assertEqual(_row(manifest, "tgcs")["reconstruction_type"], "derived_score")
-        # samp is treatment_indicator directly (no bespoke microbiology/needs_policy class) --
-        # matches the already-reviewed manifest's own reclassification, see manifest.py's
-        # _reconstruction_type docstring.
+        # The culture order is a treatment indicator even without a match in this fixture.
         self.assertEqual(
             _row(manifest, "samp")["mapping_status"], "no_source_candidates"
         )

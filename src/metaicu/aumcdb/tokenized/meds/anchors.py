@@ -23,12 +23,9 @@ def sample_admissions(
     num_patients: int | None,
     seed: int,
 ) -> pl.DataFrame:
-    """Load admissions from pre-MEDS parquet, optionally drawing a seeded subset.
+    """Load every pre-MEDS admission or sample subjects in bounded mode.
 
-    'full' mode returns all admissions present in the pre-MEDS directory.
-    'bounded' mode draws a random sample of num_patients subjects (seeded).
-    The pre-MEDS parquet may already be bounded; this is a secondary sample
-    within whatever subjects are available.
+    The seeded sample retains all available admissions for each selected subject.
     """
     admissions = scan_parquet(
         resolve_table_parquet(pre_meds_dir, "admissions")
@@ -50,20 +47,10 @@ def sample_admissions(
 
 
 def anchor_and_context_events(admissions: pl.DataFrame) -> pl.DataFrame:
-    """Generate per-admission anchor and static context events from admissions.
+    """Emit admission, demographic and outcome events for each stay.
 
-    Emits:
-      ICU_ADMISSION  — stream anchor; token_role=static_context
-      ICU_DISCHARGE  — outcome token; excluded from predictor streams by phase filter
-      MEDS_DEATH     — outcome token; excluded from predictor streams by phase filter
-      GENDER//...    — static demographic context
-      AGEGROUP//...  — static demographic context
-      WEIGHTGROUP//..— static demographic context
-      HEIGHTGROUP//..— static demographic context
-
-    Note: ICU_DISCHARGE and MEDS_DEATH carry token_role='outcome' and
-    temporal_phase='outcome'. They are written to the debug parquet and sorted
-    last in the timeline. Training code must exclude them when outcome=label.
+    ICU_DISCHARGE and MEDS_DEATH have both token_role and temporal_phase
+    set to 'outcome'. Exclude that phase from inputs when predicting outcomes.
     """
     base = assign_death_outcomes(admissions).select(
         [

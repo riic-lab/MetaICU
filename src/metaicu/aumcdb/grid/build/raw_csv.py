@@ -1,9 +1,4 @@
-"""Compatibility imports for shared Amsterdam raw-table access.
-
-Grid extraction now uses the same source-preserving raw schemas and parquet
-cache as the tokenized pipeline. New shared code belongs under
-``metaicu.aumcdb.common``; this module keeps the grid import surface stable.
-"""
+"""Expose the shared AmsterdamUMCdb raw table readers to the grid pipeline."""
 
 from metaicu.aumcdb.common.raw_tables import (
     HOUR_MS,

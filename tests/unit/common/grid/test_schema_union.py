@@ -1,6 +1,4 @@
-"""Unit tests for metaicu.common.grid.schema_union -- the cross-cohort matches/vocab union used to make
-a joint multi-dataset grid's schema data-content invariant (same tag shape regardless of which
-cohort's raw data actually supports it)."""
+"""Check that both cohorts retain the same feature and category layout."""
 
 from __future__ import annotations
 

@@ -1,8 +1,8 @@
-"""Small UTF-8 MIMIC-IV raw tables shared by mimiciv grid tests. Mirrors
-tests/fixtures/aumc_bounded.py's role; differs where MIMIC's own pre_MEDS export differs --
-gzip-compressed .csv.gz (not plain .csv), icu/hosp subdirectories, ISO timestamp strings (not
-integer milliseconds), no sentinel (-1899) convention, patients.parquet carries year_of_birth
-(a pre_MEDS-derived column, not raw MIMIC-IV's anchor_age)."""
+"""Small MIMIC-IV fixture using the pre-MEDS export layout.
+
+Includes UTF-8 gzip files under icu/ and hosp/, ISO timestamps and a
+derived year_of_birth column in patients.parquet.
+"""
 
 from __future__ import annotations
 
@@ -107,10 +107,7 @@ def write_bounded_mimic_raw(raw_dir: Path) -> None:
                 "warning": 0,
             },
             {
-                # a real clinical value that happens to collide with pandas' default na_values
-                # vocabulary -- regression fixture for the read_gzip_csv_batches keep_default_na
-                # fix (see raw_shards.py's docstring): must round-trip as the literal string
-                # "None", not become an actual null.
+                # Keep the literal device label "None" when parsing CSV.
                 "subject_id": 1,
                 "hadm_id": 100,
                 "stay_id": 10,

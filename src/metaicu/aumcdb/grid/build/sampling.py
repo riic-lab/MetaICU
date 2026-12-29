@@ -1,14 +1,7 @@
-"""
-Admission subsampling for bounded test runs. Returns either a concrete set of admissionids
-(bounded run) or None (meaning "no restriction, full population" -- kept as a distinct value
-rather than "all valid ids" so callers can skip the is_in() filter entirely on a full run
-instead of materializing a ~23k-element IN-list).
+"""Select admissions before extraction and apply cohort criteria after aggregation.
 
-Valid-LOS filter matches the one used throughout this session (true_los_hours not null and
-> 0) -- admissions failing it were never included in any of this session's diagnostics either.
-This is deliberately looser than iCareFM's actual LOS>=4h inclusion criterion (see
-apply_inclusion_criteria below) -- kept as the cheap pre-extraction floor; the real >=4h/
->=4 measurements/max-gap<=48h filter needs extracted data and runs later.
+A positive length of stay is required for extraction. Measurement counts
+and observation gaps are evaluated on the hourly numeric grid.
 """
 
 import logging
@@ -22,11 +15,7 @@ log = logging.getLogger(__name__)
 
 
 def load_valid_admissions(raw_data_dir):
-    """Full admissions table (grid.raw_csv.load_admissions -- admissionid, patientid,
-    admittedat, dateofdeath, true_los_hours, etc.), restricted to admissions with a valid
-    (non-null, positive) LOS. Kept as the one DataFrame downstream code needs throughout:
-    the admittedat join-anchor for grid.raw_csv.scan_raw_table, true_los_hours for
-    grid.assemble, and patientid/dateofdeath for the metadata.csv sidecar."""
+    """Load admissions with a known, positive length of stay."""
     df = load_admissions(raw_data_dir)
     df = df.filter(df["true_los_hours"].is_not_null() & (df["true_los_hours"] > 0))
     log.info(f"admissions with valid LOS: {df.height}")
@@ -34,8 +23,9 @@ def load_valid_admissions(raw_data_dir):
 
 
 def get_admission_ids(raw_data_dir, sample_size=None, seed=42, admission_ids_file=None):
-    """Precedence: admission_ids_file > sample_size > None (full population).
-    admission_ids_file: a text file with one admissionid per line."""
+    """Use one admission ID per line from admission_ids_file if supplied.
+    Otherwise sample by size, or return None for the full cohort.
+    """
     valid = load_valid_admissions(raw_data_dir)
     valid_ids = set(valid["admissionid"].to_list())
 
@@ -72,8 +62,7 @@ def get_admission_ids(raw_data_dir, sample_size=None, seed=42, admission_ids_fil
     return None
 
 
-# iCareFM A.2.2 inclusion criteria defaults (icarefm_preprocessing_reference.md) -- LoS>=4h,
-# >=4 measurements, max gap between measurements <=48h.
+# Default inclusion criteria from iCareFM Appendix A.2.2.
 MIN_LOS_HOURS = 4.0
 MIN_MEASUREMENTS = 4
 MAX_GAP_HOURS = 48.0
@@ -94,24 +83,11 @@ def apply_inclusion_criteria(
     min_measurements=MIN_MEASUREMENTS,
     max_gap_hours=MAX_GAP_HOURS,
 ):
-    """iCareFM's A.2.2 inclusion criteria, adopted 2026-07-15 -- see
-    icarefm_preprocessing_reference.md's A.2.2 section for the full validation. "Measurements"
-    means direct_numeric/derived_output_rate hours ONLY (numeric vitals/labs) -- empirically
-    the closest match to the paper's reported UMCdb cohort size (Table S1: 22,883) by a wide
-    margin over pooling every reconstruction type (off by ~7000 admissions) or observations
-    including categorical (same). Matches A.2.4's own description of numeric physiological
-    data as "observed continuously... with high frequency and density", unlike sparser
-    categorical scores or event-driven treatments.
+    """Apply the iCareFM inclusion criteria before assigning dataset splits.
 
-    admissions: DataFrame with admissionid/true_los_hours (already valid-LOS>0 filtered by
-    load_valid_admissions). numeric_long: from grid.extract_numeric.extract_numeric_categorical
-    (admissionid/tag/hour/agg_value) -- must be extracted BEFORE calling this (needs real
-    per-hour data, not just admission metadata), and before grid.split.assign_splits (splits
-    must be computed on the final, post-inclusion-criteria cohort, not before). matches: tag ->
-    info dict from grid.build.manifest_parser.parse_manifest().
-
-    Returns admissions filtered to only the admissions passing all 3 criteria (LOS check +
-    measurement count + max gap)."""
+    Count measurements and gaps using direct_numeric and derived_output_rate
+    hours only. Categorical scores and treatment records do not count.
+    """
     numeric_lab_tags = {
         t
         for t, v in matches.items()

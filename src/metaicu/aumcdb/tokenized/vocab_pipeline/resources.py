@@ -1,4 +1,4 @@
-"""External-resource inventory for the cleaned Amsterdam vocabulary pipeline."""
+"""External resources for the AmsterdamUMCdb vocabulary pipeline."""
 
 from __future__ import annotations
 

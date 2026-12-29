@@ -1,8 +1,7 @@
 """Retrieve GitHub-hosted external resources and set up an AUMC workspace.
 
-The OMOP/Athena vocabulary export is intentionally not downloaded here because
-Athena requires a user account and vocabulary/license selections. This command
-creates the expected folder layout and writes the Athena checklist instead.
+Athena requires an account and manual vocabulary and license selections.
+The command creates the export directory and writes a download checklist.
 """
 
 from __future__ import annotations

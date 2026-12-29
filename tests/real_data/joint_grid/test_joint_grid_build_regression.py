@@ -1,24 +1,13 @@
-"""Regression test: run the real joint AUMCdb+MIMIC-IV grid pipeline (metaicu.joint_grid.cli.
-grid_build_joint_dataset's own orchestration, called directly rather than through Hydra) against
-real, bounded samples of both cohorts and sanity-check the two real-data properties the design
-plan calls out explicitly: cohort weights reflect the real sqrt(n_train) ratio, and a tag real
-only on one side (here "pt", real on MIMIC-IV, structural_zero on AUMCdb) ends up pooled as a
-scaler that is visibly, verifiably that cohort's own solo fit -- not diluted, not silently
-mis-transformed.
+"""Check pooled scaling on samples from AmsterdamUMCdb and MIMIC-IV.
 
-Requires local raw data (see tests/real_data/mimiciv/grid/test_grid_build_regression.py for the
-MIMIC-IV-only counterpart of this env-var pattern):
+Weights are proportional to the square root of the training admission count.
+Only MIMIC-IV contributes prothrombin time, so the pooled parameters for
+pt must match the MIMIC-IV training distribution after log1p.
 
-    METAICU_AUMCDB_REGRESSION_RAW_DIR         AmsterdamUMCdb raw CSV directory (admissions.csv, ...)
-    METAICU_MIMICIV_REGRESSION_RAW_DIR        MIMIC-IV pre_MEDS export root (icu/, hosp/ subdirs)
-    METAICU_AUMCDB_REGRESSION_RAW_SHARDS_DIR  optional: an already-built AUMCdb raw-parquet shard cache
-    METAICU_MIMICIV_REGRESSION_RAW_SHARDS_DIR optional: an already-built MIMIC-IV raw-parquet shard cache
-
-Run on an HPC batch job (touches the real raw tables for both cohorts):
-
-    METAICU_AUMCDB_REGRESSION_RAW_DIR=/path/to/AmsterdamUMCdb \
-    METAICU_MIMICIV_REGRESSION_RAW_DIR=/path/to/pre_MEDS \
-    python -m unittest tests.real_data.grid.test_joint_grid_build_regression -v
+Set METAICU_AUMCDB_REGRESSION_RAW_DIR and METAICU_MIMICIV_REGRESSION_RAW_DIR
+to the raw AmsterdamUMCdb and pre-MEDS MIMIC-IV roots. Optionally set
+METAICU_AUMCDB_REGRESSION_RAW_SHARDS_DIR and METAICU_MIMICIV_REGRESSION_RAW_SHARDS_DIR
+to existing Parquet caches.
 """
 
 from __future__ import annotations
@@ -215,8 +204,6 @@ class JointGridBuildRegressionTests(unittest.TestCase):
         )
 
     def test_report_real_cohort_counts_and_weights(self) -> None:
-        # Not an assertion -- prints the real numbers the plan's verification step 5 asked to be
-        # reported back (replacing HANDOFF.md's placeholder 33.8%/66.2% estimate), visible with -v.
         print(
             f"\nReal (sample_size={SAMPLE_SIZE}) train admission counts: {self.n_train}"
         )

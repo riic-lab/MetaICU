@@ -1,24 +1,8 @@
-"""
-direct_numeric / derived_output_rate / categorical raw extraction: one batched scan per
-physical table (chartevents, labevents, outputevents) across ALL matches that table has,
-regardless of tag -- essential here since chartevents/labevents go through the expensive
-awk-prefiltered path (grid.raw_csv.LARGE_TABLES); scanning once per tag would re-decompress
-the whole file per tag instead of once per table. Mirrors AUMC_grid_pipeline/grid/
-extract_numeric.py's "single grouped scan" pattern and output shape (numeric_long/
-categorical_long), simplified where MIMIC's schema is simpler than AUMC's:
-  - No listitems-style indirect value dictionary -- MIMIC's categorical tags (mgcs/vgcs/egcs/
-    airway/rass) read chartevents' `value` column directly as the label string, no
-    itemid+valueid -> standardized_label lookup needed.
-  - Unit-conversion table (grid.unit_conversion_overrides, mirroring AUMC's own module)
-    started 2026-07-31 with fio2's fraction/percent conditional fix -- still much smaller
-    than AUMC's (target_unit vs each itemid's actual valueuom hasn't been cross-checked
-    feature-by-feature beyond what the distribution-diff audit surfaced; flagged for a
-    follow-up QC pass covering the rest of the manifest).
+"""Aggregate MIMIC-IV observations by ICU stay, tag and hour.
 
-Aggregation: median per hour for numeric (direct_numeric/derived_output_rate), mode per hour
-for categorical -- same as AUMC. Plausibility bounds (grid.plausibility_bounds, copied
-verbatim from AUMC -- tag-keyed physiology bounds, dataset-agnostic) applied post-scan,
-pre-aggregation, same step order as AUMC's A.4.1.
+Scan each source table once for all requested items. Convert units and
+exclude out-of-range observations before taking hourly medians.
+For categorical observations use the mode of the mapped chart labels.
 """
 
 import logging
@@ -35,9 +19,7 @@ from .unit_conversion_overrides import (
 HOUR_MS = 3_600_000
 log = logging.getLogger(__name__)
 
-# Normalizes the several source_table aliases seen in the manifest (different upstream
-# crosswalks/catalogs named the same physical table differently, e.g. "chartevents_main" vs
-# "chartevents") to the table name grid.raw_csv.TABLE_FILES actually keys on.
+# Map manifest aliases to physical source tables.
 TABLE_ALIASES = {
     "chartevents_main": "chartevents",
     "chartevents_value": "chartevents",
@@ -46,7 +28,7 @@ TABLE_ALIASES = {
     "labevents": "labevents",
     "outputevents": "outputevents",
 }
-# outputevents has no separate valuenum column -- its `value` IS the numeric reading.
+# outputevents stores numeric readings in value.
 VALUE_COLUMN = {
     "chartevents": "valuenum",
     "labevents": "valuenum",
@@ -55,12 +37,11 @@ VALUE_COLUMN = {
 
 
 def _collect_matches(matches):
-    """Returns numeric_pairs/categorical_pairs: list of (tag, normalized_table, itemid), and
-    label_map: dict[(itemid, raw_value) -> standardized_label] for categorical matches that
-    declare a raw value/standardized label pair (collapsing multiple raw source values into one
-    output category, e.g. airway's O2 Delivery Device(s) values -> Endotracheal tube/Tracheostomy/
-    CPAP-NIV/No artificial airway). Matches without a standardized label pass their raw value
-    through unchanged."""
+    """Return numeric and categorical item matches and the category label mapping.
+
+    The mapping uses (itemid, raw_value) as its key. Unmapped labels pass
+    through unchanged.
+    """
     numeric_pairs, categorical_pairs, label_map = [], [], {}
     for tag, info in matches.items():
         rt = info["reconstruction_type"]
@@ -87,9 +68,7 @@ def _collect_matches(matches):
 def _build_numeric_for_table(
     raw_data_dir, table, pairs, admissions, admission_ids, bounds, raw_shards_dir=None
 ):
-    """pairs: list of (tag, itemid) for this one physical table. A raw itemid can in principle
-    feed more than one tag -- fan out via the lookup join, same reasoning as AUMC's
-    _build_numeric_from_numericitems."""
+    """Join each item ID in the source table to every applicable feature tag."""
     if not pairs:
         return None
     itemids = list({itemid for _, itemid in pairs})
@@ -195,8 +174,7 @@ def _build_categorical_for_table(
     df = df.join(lookup, on="itemid", how="inner")
     if df.height == 0:
         return None
-    # some MIMIC-IV chartevents string values carry a stray trailing space (e.g. "Trach mask ")
-    # -- strip before any raw_value/standardized_label join so those variants aren't silently missed.
+    # Strip trailing spaces before matching chart labels such as "Trach mask ".
     df = df.with_columns(pl.col("value").str.strip_chars())
 
     table_label_map = {k: v for k, v in (label_map or {}).items() if k[0] in itemids}
@@ -223,11 +201,10 @@ def _build_categorical_for_table(
 def extract_numeric_categorical(
     matches, raw_data_dir, admissions, admission_ids=None, raw_shards_dir=None
 ):
-    """matches: tag -> feature info dict, from grid.manifest.parse_manifest(). admissions:
-    DataFrame from grid.raw_csv.load_admissions(). admission_ids: optional iterable to restrict
-    extraction to (bounded sample runs); None = full population. Returns (numeric_long,
-    categorical_long) polars DataFrames, or None for either if that reconstruction-type group
-    has no in-scope matches."""
+    """Return numeric and categorical hourly aggregates for the selected admissions.
+
+    A group with no matching features returns None.
+    """
     numeric_pairs, categorical_pairs, label_map = _collect_matches(matches)
     log.info(
         f"numeric/derived_output_rate match count: {len(numeric_pairs)}, "
@@ -278,10 +255,7 @@ def extract_numeric_categorical(
             categorical_parts.append(part)
     categorical_long = None
     if categorical_parts:
-        # mode().first() alone is nondeterministic on ties under engine="streaming" (which of the
-        # tied labels comes "first" depends on parallel scan order, confirmed 2026-08-03: re-running
-        # the identical extraction twice flipped 0.01-0.09% of hours per categorical tag). sort()
-        # before first() breaks ties alphabetically instead, deterministic regardless of scan order.
+        # Break mode ties alphabetically so parallel scans give identical results.
         categorical_long = (
             pl.concat(categorical_parts)
             .group_by(["tag", "admissionid", "hour"])

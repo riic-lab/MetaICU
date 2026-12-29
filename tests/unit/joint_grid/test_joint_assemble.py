@@ -1,7 +1,4 @@
-"""Unit tests for metaicu.joint_grid.assemble's pure helpers -- ID namespacing, cross-cohort
-collision counting, uniqueness assertion, and TTE-target-list merging for a joint multi-dataset
-grid build. write_joint_outputs itself (disk I/O against real per-cohort outputs) is covered by
-tests/integration/joint_grid/test_joint_assemble_integration.py instead."""
+"""Check joint ID namespaces, collision counts, uniqueness and merged TTE targets."""
 
 from __future__ import annotations
 
@@ -64,9 +61,7 @@ class AssertGloballyUniqueTests(unittest.TestCase):
 
 class MergeTteTargetsTests(unittest.TestCase):
     def test_union_targets_intersect_missing_merge_derived(self) -> None:
-        # Synthetic asymmetry (both cohorts' real tte_targets.json are K35, bili_dir included in
-        # both -- see aumcdb/grid/build/derive_targets.py) exercising the general rule: a target
-        # real in only one cohort must survive into the joint target list regardless.
+        # The joint target list includes features available in either cohort.
         aumc = {
             "targets": ["lact", "map"],
             "missing": ["tri", "absent"],
@@ -82,8 +77,7 @@ class MergeTteTargetsTests(unittest.TestCase):
         }
         merged = merge_tte_targets({"aumcdb": aumc, "mimic_iv": mimic})
         self.assertEqual(merged["targets"], ["bili_dir", "lact", "map"])
-        # "tri" is missing for aumcdb but not declared missing for mimic_iv -- only genuinely
-        # globally-missing tags (missing in EVERY cohort) belong in the joint "missing" list.
+        # Only targets missing in all cohorts belong in the joint missing list.
         self.assertEqual(merged["missing"], ["absent"])
         self.assertEqual(
             merged["derived"],
@@ -105,8 +99,7 @@ class SelectDebugAdmissionIdsTests(unittest.TestCase):
         )
 
     def test_tail_includes_the_max_and_is_above_threshold(self) -> None:
-        # 100 admissions, los_hours = 1..100 -- p99 (interpolation="higher") is exactly 100, so
-        # only the single max-LOS admission should land in the tail.
+        # For stays of 1 to 100 hours, the higher p99 quantile retains only the longest stay.
         los = list(range(1, 101))
         ids = [f"a{i}" for i in range(100)]
         metadata = self._metadata("aumcdb", ids, los)
@@ -119,9 +112,7 @@ class SelectDebugAdmissionIdsTests(unittest.TestCase):
         self.assertEqual(summary["aumcdb"]["n_sampled_from_rest"], 0)
 
     def test_every_decile_of_the_remainder_contributes_at_least_one(self) -> None:
-        # 100 admissions below threshold, spread 1..95 -- with decile_frac=0.1 every one of the
-        # 10 deciles should contribute >= 1 admission (max(1, round(...)) floor), so short-LOS
-        # buckets are never silently starved out.
+        # The minimum sample size of one retains every nonempty decile.
         los = list(range(1, 96))
         ids = [f"a{i}" for i in range(95)]
         metadata = self._metadata("mimic_iv", ids, los)
@@ -135,9 +126,8 @@ class SelectDebugAdmissionIdsTests(unittest.TestCase):
         self.assertEqual(len(selected), len(set(selected)))  # no duplicate admissions
 
     def test_each_source_thresholded_and_sampled_independently(self) -> None:
-        # AUMCdb admissions are all short (1..50); MIMIC-IV admissions are all long (500..550) --
-        # a pooled threshold would put ALL of MIMIC-IV in the tail and none of AUMCdb's own long
-        # end represented; per-source thresholds must instead give each cohort its own tail.
+        # With disjoint stay lengths (1–50 and 500–550 hours), each cohort
+        # must still contribute its own longest stays.
         aumc = self._metadata(
             "aumcdb", [f"a{i}" for i in range(50)], list(range(1, 51))
         )

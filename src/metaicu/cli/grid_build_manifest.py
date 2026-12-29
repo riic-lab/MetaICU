@@ -12,7 +12,7 @@ from metaicu.cli.datasets import load_grid_module
 
 @hydra.main(version_base=None, config_path="configs", config_name="grid_manifest")
 def main(cfg: DictConfig) -> None:
-    """Build the grid feature manifest and audit files for whichever dataset= is selected."""
+    """Build the selected dataset’s feature manifest and audit files."""
 
     OmegaConf.resolve(cfg)
     dataset_name = str(OmegaConf.select(cfg, "dataset_name"))

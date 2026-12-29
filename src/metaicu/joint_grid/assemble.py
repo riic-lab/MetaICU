@@ -29,8 +29,7 @@ ID_COLUMNS = ("admissionid", "subject_id")
 
 
 def namespace_ids(df, cohort, id_columns=ID_COLUMNS):
-    """df: any DataFrame carrying one or more of id_columns. Returns a NEW DataFrame with each
-    present id column cast to String and prefixed f"{cohort}_{value}"."""
+    """Prefix each available identifier with its cohort name and an underscore."""
     present = [c for c in id_columns if c in df.columns]
     return df.with_columns(
         [(pl.lit(f"{cohort}_") + pl.col(c).cast(pl.Utf8)).alias(c) for c in present]
@@ -38,10 +37,7 @@ def namespace_ids(df, cohort, id_columns=ID_COLUMNS):
 
 
 def count_cross_cohort_id_collisions(raw_id_sets_by_cohort):
-    """raw_id_sets_by_cohort: {cohort: set of raw (pre-namespacing) ID values}. Returns the total
-    count of ID values shared by two or more cohorts -- purely diagnostic, reported in the joint
-    summary for auditability. namespace_ids makes an actual collision structurally impossible
-    regardless of this count (distinct cohort prefixes can never coincide)."""
+    """Count distinct raw identifiers shared by at least two cohorts before prefixing."""
     cohorts = list(raw_id_sets_by_cohort)
     collisions = set()
     for i, a in enumerate(cohorts):
@@ -51,10 +47,7 @@ def count_cross_cohort_id_collisions(raw_id_sets_by_cohort):
 
 
 def assert_globally_unique(df, column):
-    """df: a DataFrame already carrying every cohort's rows (post namespace_ids). Raises
-    ValueError if `column` has any duplicate value -- expected to never fire once IDs are
-    namespaced, unless a single cohort's own output already had an internal duplicate (a bug
-    upstream of this module, not a cross-cohort collision)."""
+    """Raise ValueError if any identifier occurs more than once in the specified column."""
     n_total, n_unique = df.height, df[column].n_unique()
     if n_unique != n_total:
         raise ValueError(
@@ -183,7 +176,7 @@ def write_joint_outputs(
     if encoding_values:
         encoding_values[0].write_csv(joint_output_dir / "categorical_encoding.csv")
 
-    # Per-cohort staging is disposable. Pick a reproducible source for the pooled scalers.
+    # Copy the shared scalers from the first cohort in alphabetical order.
     canonical_cohort = sorted(cohort_output_dirs)[0]
     canonical_scalers_dir = Path(cohort_output_dirs[canonical_cohort])
     scalers_path = canonical_scalers_dir / "scalers.pkl"

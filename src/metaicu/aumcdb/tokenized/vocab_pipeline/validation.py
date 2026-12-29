@@ -1,9 +1,4 @@
-"""Structural and semantic contract checks for a constructed supplied vocabulary.
-
-Mirrors the invariants in docs/aumc_vocab_rebuild_handoff.md ("Validation Contract") and
-tests/test_supplied_vocab_contract.py. Raises ``AssertionError`` with every violation listed
-together (not just the first one found) so a failed build reports its full scope in one pass.
-"""
+"""Validate the structure and semantics of a supplied vocabulary."""
 
 from __future__ import annotations
 
@@ -152,12 +147,10 @@ def validate_supplied_vocab(
     omop_vocab_dir: Path,
     strict: bool = True,
 ) -> dict[str, Any]:
-    """Check the constructed vocabulary against the supplied-vocabulary contract.
+    """Return a JSON-serializable report or raise AssertionError with all violations.
 
-    Returns a JSON-serializable report on success; raises AssertionError listing every violation
-    on failure. ``strict=False`` skips checks that only make sense for a full official
-    AmsterdamUMCdb release (e.g. "at least one Metoprolol row is emitted") -- use it for bounded
-    or synthetic-fixture builds, matching ``allow_unresolved_source_tokens``.
+    Use strict=False for subsets and synthetic fixtures to skip checks that
+    require coverage of the full AmsterdamUMCdb release.
     """
 
     emit = _is_true(final_vocab["emit_as_model_token"])

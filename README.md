@@ -11,6 +11,9 @@ uv run grid_build_dataset dataset=aumcdb paths.parent_dir=/path/to/aumc_workspac
 ```
 For MIMIC-IV, use `dataset=mimic_iv` and its workspace. Each build writes split Parquet shards, admission metadata, the feature schema and preprocessing artifacts under `data/grid/` by default. The integrity report goes under `audits/grid_dataset/`.
 To fit scalers across cohorts and produce one dataset with source-prefixed IDs, follow the [joint grid workflow](docs/user_runbook.md#joint-grid-dataset-pooled-aumcdb--mimic-iv). For AmsterdamUMCdb event sequences, start with [vocabulary setup](docs/user_runbook.md#inputs) and follow the [pre-MEDS workflow](docs/user_runbook.md#pre-meds) through tokenization.
+## Clinical endpoints
+[eep_labels.py](src/metaicu/common/grid/eep_labels.py) derives seven hourly states for early event prediction (EEP) from a scaled, admission-level grid. The [TTE-JEPA loader](https://github.com/riic-lab/TTE-JEPA) calls `build_eep_current_states` once per admission using the hourly measurements, fitted scalers, weight in kg and admission outcome. No separate label export is required.
+`EEP_TASKS` orders the columns as circulatory failure, respiratory failure, kidney failure, liver failure, hyperglycemia, sepsis and decompensation. Each state is negative (0), positive (1) or unknown (NaN). The sepsis rule uses a culture order as a proxy for suspected infection. TTE-JEPA applies each prediction horizon when it samples an anchor.
 ## Repository layout
 - [aumcdb](src/metaicu/aumcdb) and [mimiciv](src/metaicu/mimiciv) own their source readers, clinical mappings and extraction rules.
 - [common/grid](src/metaicu/common/grid) implements operations on the shared hourly representation, including patient splitting, target calculations, scaling, imputation and encoding.

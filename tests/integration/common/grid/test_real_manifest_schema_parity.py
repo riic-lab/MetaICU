@@ -1,12 +1,7 @@
-"""Proves the "data-content invariant schema" contract (metaicu.common.grid.schema_union) against the
-real, packaged AUMCdb/MIMIC-IV manifests -- not a synthetic fixture. feature_schema.json is a
-pure function of a cohort's own `matches` (+ derived targets and presence-mask flags, both
-themselves derived from `matches`) plus categorical vocab; if `matches`/vocab are already union-
-stable for both cohorts, every solo run's feature_schema.json is *guaranteed* identical to the
-padded joint run's, without needing three separate full-pipeline builds to check file bytes.
+"""Check that the packaged manifests produce the same schema for both cohorts.
 
-Operationalizes the Phase 1 design note: "today's 120/120 tag parity ... write the schema-
-identity test to prove it, not assume it."
+Compare feature matches, derived targets, observation masks and categories
+with the joint schema without extracting raw patient data.
 """
 
 from __future__ import annotations

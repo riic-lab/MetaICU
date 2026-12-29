@@ -1,9 +1,6 @@
-"""Train-split high-frequency numeric signal inventory.
+"""Select high-frequency signals on the training split for causal mean binning.
 
-This transform selects dense numeric source variables that should later be
-causal-mean binned before MEDS/tokenization. It is intentionally separate from
-binning: inventory is a one-time train-derived artifact, while binning applies
-that artifact to train/val/test.
+The binning step uses this inventory for all three splits.
 """
 
 from __future__ import annotations

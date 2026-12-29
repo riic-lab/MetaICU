@@ -114,8 +114,8 @@ def _load_joined_numeric_rows(
         )
         .collect(engine="streaming")
     )
-    # grid-ported itemid-level unit/sentinel/plausibility corrections -- see numeric_qc.py.
-    # Applied before phase filtering so it affects both boundary fitting and event coding.
+    # Apply grid corrections before filtering so both quantile fitting and
+    # event coding use the same corrected values.
     raw = apply_itemid_corrections(raw, load_itemid_corrections())
 
     exclusions = record_join_exclusions("numericitems", raw, list(include_phases))

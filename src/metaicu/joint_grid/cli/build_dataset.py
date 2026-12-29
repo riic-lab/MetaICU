@@ -71,9 +71,7 @@ def _pad_pre_scale_grid(name, pre_scale_grid, union_registry):
 
 
 def _pooled_observation_scaler(per_cohort_values, weights, log_kind=None):
-    """per_cohort_values: {cohort: 1D raw non-null train values}, already restricted to
-    contributing cohorts (non-empty, non-structural-zero). Returns a scaler entry shaped like
-    scale.py's own observation entries, or None if the pooled total is below MIN_TRAIN_VALUES."""
+    """Fit a pooled observation scaler or return None for insufficient training values."""
     total = sum(len(v) for v in per_cohort_values.values())
     if total < MIN_TRAIN_VALUES:
         return None
@@ -92,12 +90,11 @@ def _pooled_observation_scaler(per_cohort_values, weights, log_kind=None):
 
 
 def _compute_pooled_scalers(pre_scale_by_cohort, weights, random_seed=42):
-    """Returns one external_scalers dict (tag -> scaler entry) covering static (age/weight/
-    height) and grid (direct_numeric/derived_output_rate/treatment_rate) tags, pooled across
-    every cohort with real (non-structural-zero) train-split values for that tag -- passed
-    identically to every cohort's finish_grid_dataset call. Only called when len(datasets) > 1.
-    random_seed: passed to pooled_fit_treatment's QuantileTransformer -- a joint-level seed,
-    independent of either cohort's own random_seed (this fit isn't tied to one cohort)."""
+    """Fit shared scalers for static features, numeric observations and treatment rates.
+
+    Only cohorts with training observations contribute to each feature.
+    Use the joint seed for treatment quantiles.
+    """
     pooled = {}
 
     for tag in STATIC_NUMERIC_TAGS:
@@ -112,8 +109,7 @@ def _compute_pooled_scalers(pre_scale_by_cohort, weights, random_seed=42):
         if entry is not None:
             pooled[tag] = {**entry, "type": "static"}
 
-    # Every cohort's matches_with_derived is identical post-padding -- any one of them is the
-    # full joint tag registry.
+    # After padding, every cohort has the same feature registry.
     joint_matches = next(iter(pre_scale_by_cohort.values())).matches_with_derived
     for tag, info in joint_matches.items():
         rt = info["reconstruction_type"]
@@ -148,7 +144,7 @@ def _compute_pooled_scalers(pre_scale_by_cohort, weights, random_seed=42):
     version_base=None, config_path="../configs", config_name="joint_grid_dataset"
 )
 def main(cfg: DictConfig) -> None:
-    """Build a joint, pooled-statistics AUMCdb+MIMIC-IV (or single-dataset) hourly grid."""
+    """Build an hourly grid from AmsterdamUMCdb, MIMIC-IV or both cohorts."""
 
     OmegaConf.resolve(cfg)
     datasets = list(OmegaConf.select(cfg, "datasets") or [])

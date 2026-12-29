@@ -1,10 +1,8 @@
-"""Local Athena OMOP vocabulary lookups used by vocabulary-construction policy layers.
+"""Look up OMOP concepts in the local Athena export.
 
-CONCEPT.csv is large (hundreds of MB); always scan it lazily with a filter pushdown before
-collecting, never read the whole file. ``quote_char=None`` is required because some
-``concept_name`` values contain an unescaped literal ``"``. ``infer_schema_length=0`` loads
-every column as a string so mixed/junk values can't break numeric type inference; callers cast
-after collecting the already-filtered subset.
+Filter CONCEPT.csv before collecting rows to limit memory use. Read columns
+as strings and disable quoting because concept names can contain unescaped
+double quotes. Callers cast the filtered columns as needed.
 """
 
 from __future__ import annotations
@@ -27,11 +25,7 @@ def scan_concept(omop_vocab_dir: Path) -> pl.LazyFrame:
 def lookup_concept_vocabulary(
     concept_ids: Sequence[int], omop_vocab_dir: Path
 ) -> dict[int, str]:
-    """Return {concept_id: vocabulary_id} for concept_ids present in the local Athena export.
-
-    Concept_ids absent from the export are omitted from the result (callers must decide how to
-    handle an unresolved lookup; this module never guesses).
-    """
+    """Map concept IDs to vocabulary IDs, omitting IDs absent from the Athena export."""
 
     if not concept_ids:
         return {}

@@ -1,28 +1,12 @@
-"""Listitems → MEDS events.
+"""Convert AmsterdamUMCdb listitems to categorical MEDS events.
 
-Handles two event classes from listitems:
+The vocabulary's token_role identifies diagnosis and admission context.
+Repeated facts within an admission are deduplicated. The earliest facts
+anchor the admission and later facts update context at measurement time.
 
-1. Static context (token_role starts with 'static_context'):
-   Includes static_context/diagnosis_context (D_*, DMC_*, NICE, APACHE rows)
-   and static_context/admission_type (NICE Opname type). Both use the same
-   dedup policy: drop identical (admissionid, itemid, valueid) duplicates per
-   admission; anchor the first fact(s) at admittedattime; emit later unique
-   facts at measuredattime.
-
-   Detection uses token_role after the vocab join, NOT raw item string prefixes.
-   This correctly covers all v11 diagnosis-context and admission-type rows.
-
-   GCS eye/motor/verbal component rows (token_role=dynamic_event/score_component)
-   are NOT static context — they pass through as ordinary dynamic events with
-   code=harmonized_token, time=measuredattime.
-
-   BPS component rows are non-emitted in the vocab (_emit=False). BPS total
-   derivation is out of scope for this port: components are filtered out before
-   the MEDS row assembly step, making reconstruction impossible here. A future
-   extension should read BPS components before the _emit filter.
-
-2. Ordinary dynamic events (all other emitted token_roles):
-   code=harmonized_token, time=measuredattime.
+Dynamic events use the harmonized code and measurement time. These include
+GCS eye, motor and verbal components. The vocabulary excludes BPS components
+before event assembly, so this step cannot compute a BPS total.
 """
 
 from __future__ import annotations
@@ -47,18 +31,10 @@ from metaicu.aumcdb.common.parquet import (
 
 
 def static_context_events(raw: pl.DataFrame) -> tuple[pl.DataFrame, dict]:
-    """Dedup and emit all token_role='static_context/*' rows from listitems.
+    """Keep the first occurrence of each (admissionid, itemid, valueid).
 
-    Data shape:
-      in:  filtered+joined listitems rows where token_role starts with 'static_context'
-      out: debug frame with deduplicated static context events
-
-    Dedup key: (admissionid, itemid, valueid)
-      — same source fact repeated across the stay is collapsed to first occurrence.
-    Time assignment:
-      — rows with the earliest admission_relative_ms per admission → time=admittedattime
-      — all other deduplicated rows → time=measuredattime, token_role overridden
-        to 'dynamic_event/clinical_context_update'
+    Assign facts at the earliest admission_relative_ms to admittedattime.
+    Emit later facts at measuredattime as dynamic_event/clinical_context_update.
     """
     static = raw.filter(
         pl.col("token_role").cast(pl.String).str.starts_with("static_context")
@@ -123,13 +99,10 @@ def list_events(
     include_phases: Sequence[str],
     max_rows: int | None = None,
 ) -> tuple[pl.DataFrame, list[dict], dict]:
-    """Join listitems to vocab and emit static context + dynamic events.
+    """Match listitems to the vocabulary by (itemid, valueid).
 
-    Data shape:
-      in:  listitems parquet — one row per categorical measurement (itemid, valueid)
-      out: debug frame — one row per emitted event
-    Rows dropped: unmatched vocab join, non-emitted, out-of-phase, diagnosis dedup.
-    Returns (events_df, exclusion_records, static_context_audit_dict).
+    Keep emitted events in the selected phases and deduplicate static facts.
+    Return the events, exclusion records and static context audit.
     """
     list_path = resolve_table_parquet(pre_meds_dir, "listitems")
     if not parquet_exists(list_path):

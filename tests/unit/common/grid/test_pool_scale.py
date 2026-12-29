@@ -1,5 +1,4 @@
-"""Unit tests for metaicu.common.grid.pool_scale -- the cross-cohort pooled-statistics helpers used to
-fit dataset scalers on weighted, pooled train-split data instead of each cohort independently."""
+"""Check weighted pooling of training statistics across cohorts."""
 
 from __future__ import annotations
 
@@ -33,9 +32,8 @@ class ComputeCohortWeightsTests(unittest.TestCase):
 
 class PooledMeanStdTests(unittest.TestCase):
     def test_matches_hand_computed_two_term_formula(self) -> None:
-        # Deliberately different per-cohort means -- a naive average of the two SDs ((2+4)/2=3)
-        # would be very wrong here; the correct pooled SD also accounts for the between-cohort
-        # spread of means (10 vs 20), giving sqrt(35) ~= 5.916, nearly double the naive answer.
+        # The cohort means (10 and 20) contribute between-cohort variance.
+        # With equal weights and SDs of 2 and 4, the pooled SD is sqrt(35).
         per_cohort = {
             "a": {"mean": 10.0, "std": 2.0, "n": 100},
             "b": {"mean": 20.0, "std": 4.0, "n": 100},
@@ -46,9 +44,7 @@ class PooledMeanStdTests(unittest.TestCase):
 
     def test_single_contributor_reproduces_its_own_fit_exactly(self) -> None:
         per_cohort = {"b": {"mean": 20.0, "std": 4.0, "n": 50}}
-        # weights carries an "a" entry the tag has no real data for (e.g. structural_zero) --
-        # must be ignored via renormalization over per_cohort's own keys, not treated as a
-        # missing-key error and not diluting b's fit.
+        # Only b has data for this feature, so it receives the full weight.
         mean, std = pooled_mean_std(per_cohort, {"a": 0.7, "b": 0.3})
         self.assertAlmostEqual(mean, 20.0)
         self.assertAlmostEqual(std, 4.0)
@@ -83,9 +79,7 @@ class PooledFitTreatmentTests(unittest.TestCase):
         self.assertIsNone(qt)
 
     def test_single_contributing_cohort_reproduces_solo_fit_exactly(self) -> None:
-        # "aumcdb" has zero real values for this tag (e.g. pt, structural_zero on AUMC) -- the
-        # pooled fit must be 100% derived from "mimic_iv", not diluted or altered by the empty
-        # cohort's presence in the input dict.
+        # Only MIMIC-IV contributes observations for this feature.
         own_values = np.array(
             [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
         )
@@ -102,10 +96,7 @@ class PooledFitTreatmentTests(unittest.TestCase):
         np.testing.assert_array_equal(qt_pooled.references_, qt_reference.references_)
 
     def test_structural_zero_cohort_is_excluded_like_a_missing_key(self) -> None:
-        # A cohort with only zero/negative values (e.g. real "no medication" rows, not missing
-        # data) must be excluded from the pooled fit exactly like the previous test's empty
-        # array -- scale.py's own "0 = no medication" convention means 0 carries no fit-relevant
-        # information (see _apply_treatment_scaler, which hard-maps <=0 to 0 regardless of fit).
+        # Only positive treatment rates enter the fit. Nonpositive rates map to zero.
         own_values = np.array(
             [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
         )

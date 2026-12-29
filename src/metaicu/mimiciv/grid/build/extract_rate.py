@@ -1,20 +1,8 @@
-"""
-treatment_rate raw extraction. Much simpler than AUMC_grid_pipeline/grid/extract_rate.py: MIMIC's
-inputevents carries a native `rate` column directly (no dose/duration-reconstruction formula
-table needed, unlike AUMC's treatment_rate_formulas.py) -- explode each row's [starttime,
-endtime] interval across every hour it covers, mean-aggregate per icarefm_preprocessing_
-reference.md's A.4.1 ("continuous treatment (infusion rates) -> mean aggregation per bin"),
-same as AUMC's convention.
+"""Aggregate treatment rates by ICU stay, tag and hour.
 
-`ufilt` is chartevents-sourced (a periodic point measurement -- Ultrafiltrate Output volume,
-not an infusion rate), so it's handled like a direct_numeric value (median per hour), same
-special-case AUMC gave its own chartevents-sourced treatment_rate exception (ufilt's raw
-fluid-output measurement there too).
-
-Per-kg-of-bodyweight rate rows, combined per-kg/time rows (aminophylline), and wrong-time-base
-rows (vasopressin) are converted to each tag's absolute target unit via the explicit maps in
-grid.unit_conversion_overrides. Everything else is still the known v1 gap (target_unit vs each
-itemid's actual rateuom hasn't been fully cross-checked beyond that sweep).
+Convert inputevents rates to the configured units and average the rates
+of records overlapping each hour. For ultrafiltration use the median
+of the point measurements in chartevents.
 """
 
 import logging
@@ -33,11 +21,11 @@ log = logging.getLogger(__name__)
 
 
 def _apply_rate_unit_conversions(df):
-    """df: inputevents treatment_rate rows with rate/rateuom/patientweight columns, already
-    tag-joined. Rows matching a (tag, itemid, rateuom) key in PER_KG_RATE_MASS_SCALE are rescaled
-    to the tag's absolute target unit (rate * mass_scale * patientweight); rows matching a key in
-    RATE_TIME_SCALE are rescaled by a flat factor (rate * scale, no patientweight). Every other
-    row passes through unchanged."""
+    """Convert rates by tag, item ID and recorded unit.
+
+    For weight-normalized rates multiply by patient weight and the unit factor.
+    Time-only conversions use the factor alone. Unmapped units pass through.
+    """
     for (tag, itemid), scale_map in PER_KG_RATE_MASS_SCALE.items():
         for rateuom, mass_scale in scale_map.items():
             mask = (
@@ -99,7 +87,7 @@ def _apply_rate_unit_conversions(df):
 
 
 def _collect_matches(matches):
-    """Returns (inputevents_pairs, chartevents_pairs): list of (tag, itemid) each."""
+    """Return separate (tag, itemid) pairs for inputevents and chartevents."""
     inputevents_pairs, chartevents_pairs = [], []
     for tag, info in matches.items():
         if info["reconstruction_type"] != "treatment_rate":
@@ -205,11 +193,7 @@ def _extract_chartevents_rate(
 def extract_treatment_rate(
     matches, raw_data_dir, admissions, admission_ids=None, raw_shards_dir=None
 ):
-    """matches: tag -> feature info dict, from grid.manifest.parse_manifest(). admissions:
-    DataFrame from grid.raw_csv.load_admissions(). admission_ids: optional iterable to restrict
-    to; None = full population. Returns one long-format (admissionid, tag, hour, agg_value)
-    DataFrame -- mean aggregation for inputevents-sourced rates (icarefm A.4.1's continuous-
-    treatment rule), median for chartevents-sourced point measurements (ufilt)."""
+    """Return (admissionid, tag, hour, agg_value) rows for the selected stays."""
     inputevents_pairs, chartevents_pairs = _collect_matches(matches)
     log.info(
         f"inputevents treatment_rate match count: {len(inputevents_pairs)}, "

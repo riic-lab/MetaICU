@@ -1,7 +1,4 @@
-"""Canonical raw schemas for the large MIMIC-IV source tables. Confirmed via a grep against the
-reviewed manifest's KEPT matches that only these 5 tables are actually referenced -- datetimeevents
-and ingredientevents (present in raw MIMIC-IV, both cheap enough to scan directly anyway at
-63MB/311MB compressed) have zero kept matches, so they're not cached here."""
+"""Raw schemas for the MIMIC-IV tables stored in the grid shard cache."""
 
 from __future__ import annotations
 
@@ -106,10 +103,7 @@ LARGE_TABLE_RAW_SCHEMAS: dict[str, dict[str, type]] = {
 
 
 def cast_raw_schema(table: str, frame: pl.DataFrame) -> pl.DataFrame:
-    """Cast known columns without requiring every raw column in bounded fixtures. Datetime
-    columns are ISO strings ("YYYY-MM-DD HH:MM:SS") in MIMIC-IV's raw export -- unlike AUMCdb's
-    already-integer-millisecond timestamps, these need str.to_datetime() parsing, not a plain
-    cast; doing it here means it happens ONCE per row at shard-build time, not on every scan."""
+    """Cast known columns and parse timestamps once when writing each shard."""
 
     if table not in LARGE_TABLE_RAW_SCHEMAS:
         raise ValueError(f"Unsupported large table: {table!r}")

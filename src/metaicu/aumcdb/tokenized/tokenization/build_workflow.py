@@ -1,8 +1,7 @@
-"""Split-aware MEDS -> ETHOS-style tokenized timeline workflow.
+"""Encode MEDS events as one timeline per ICU stay or subject.
 
-The semantic vocabulary is already resolved before MEDS. This module builds the
-model token vocabulary from train MEDS only, applies it unchanged to all splits,
-and writes safetensors with one timeline per configured analysis unit.
+All splits share a vocabulary fitted on the training split by default.
+The full_data option includes all configured splits when fitting it.
 """
 
 from __future__ import annotations
@@ -631,7 +630,7 @@ def _write_audits(
 
 
 def write_tokenized_outputs(config: TokenizationConfig) -> dict[str, Path]:
-    """Build train-frozen token vocabulary and write split safetensors."""
+    """Build the token vocabulary and write each split to safetensors."""
 
     total_start = time.perf_counter()
     if config.train_split not in set(config.splits):

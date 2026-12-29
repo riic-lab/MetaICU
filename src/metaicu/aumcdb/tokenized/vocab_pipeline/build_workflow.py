@@ -1,8 +1,7 @@
-"""Install the reviewed vocabulary or rebuild it from raw Amsterdam source tokens.
+"""Install the packaged vocabulary or rebuild it from AmsterdamUMCdb data.
 
-The default user workflow installs the reviewed supplied artifact. The optional rebuild mode
-extracts source tokens, generates mapping-evidence audits, replays the reviewed target/policy
-manifests, validates the result, and writes a reconstructed artifact.
+Rebuilding extracts source tokens, audits mapping evidence, applies reviewed
+mappings and policy rules, and validates the resulting vocabulary.
 """
 
 from __future__ import annotations
@@ -428,10 +427,7 @@ def write_build_vocab_outputs(config: BuildVocabConfig) -> dict[str, Path]:
 
 
 def _write_reference_diff(config: BuildVocabConfig, final_vocab: pd.DataFrame) -> Path:
-    """Diagnostic-only: compare the freshly constructed vocab to a historical reference file.
-
-    Never used as a build input -- purely an audit aid for detecting unexpected drift.
-    """
+    """Compare the completed vocabulary with an optional reference for auditing."""
 
     from metaicu.aumcdb.tokenized.vocab_pipeline.schema import POLICY_FIELDS
 

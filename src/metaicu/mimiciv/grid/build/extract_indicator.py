@@ -1,16 +1,8 @@
-"""
-treatment_indicator raw extraction: inputevents/procedureevents matches contribute [start,stop]
-interval overlap with 1h admission-relative bins (hour = ms // 3_600_000); chartevents matches
-contribute a point-in-time hour instead (no interval field). Per A.4.3
-(icarefm_preprocessing_reference.md, same convention AUMC adopted), treatment indicators are
-never forward-filled -- an hour with no covering event is simply Off, not carried-forward
-state -- so the only output needed is the DISTINCT set of "On" hours per (tag, admissionid);
-grid.assemble pivots this into the dense grid.
+"""Identify each (admissionid, tag, hour) with a recorded treatment.
 
-procedureevents is treated as an INTERVAL table here (it has starttime/endtime, e.g. "Dialysis -
-CRRT" spans the session, not a single instant) -- unlike AUMC's procedureorderitems (point-only,
-registeredat only), so this differs from AUMC_grid_pipeline/grid/extract_indicator.py's
-POINT_TABLES set, which only had numericitems/listitems/procedureorderitems as point tables.
+Use intervals for infusions, prescriptions and procedures. Charted events
+and culture orders (samp) contribute only to the hour of the event.
+Missing treatment hours receive zero during grid assembly and imputation.
 """
 
 import logging
@@ -34,8 +26,7 @@ log = logging.getLogger(__name__)
 
 
 def _collect_matches(matches):
-    """Returns table -> list[(tag, itemid)] for treatment_indicator matches, grouped by
-    normalized physical table."""
+    """Group item matches by source table and collect prescription NDC matches separately."""
     by_table = {}
     prescription_pairs = []
     for tag, info in matches.items():
@@ -185,10 +176,10 @@ def _interval_on_hours(
 def extract_treatment_indicator(
     matches, raw_data_dir, admissions, admission_ids=None, raw_shards_dir=None
 ):
-    """matches: tag -> feature info dict, from grid.manifest.parse_manifest(). admissions:
-    DataFrame from grid.raw_csv.load_admissions(). admission_ids: optional iterable to restrict
-    to; None = full population. Returns a single (admissionid, tag, hour) DataFrame of distinct
-    "On" hours, or None if no matches at all."""
+    """Return distinct (admissionid, tag, hour) rows or None if no matches exist.
+
+    Pass admission_ids to restrict extraction to a subset of admissions.
+    """
     by_table, prescription_pairs = _collect_matches(matches)
     log.info(f"treatment_indicator tables in scope: {sorted(by_table)}")
 

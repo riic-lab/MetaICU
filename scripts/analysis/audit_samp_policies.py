@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-"""Audit candidate AUMC `samp` / suspected-infection policies.
+"""Audit AmsterdamUMCdb culture orders and results as proxies for suspected infection.
 
-This is a research audit script, not a pipeline stage. It tests whether
-AmsterdamUMCdb can reconstruct culture sampling and culture-result signals
-needed for an iCareFM-style `samp` feature and Sepsis-3-style suspected
-infection definitions.
+This analysis compares candidate definitions without changing the hourly grid.
 """
 
 from __future__ import annotations

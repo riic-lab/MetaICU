@@ -1,9 +1,7 @@
-"""Memory-safe token vocabulary inventory from split-aware pre-MEDS data.
+"""Build the token vocabulary directly from split-aware pre-MEDS data.
 
-This module exists for vocabulary materialization without constructing the
-full MEDS event table. It applies the same source joins, phase inclusion,
-interval boundaries, quantile decomposition, and tokenizer special tokens as
-the regular MEDS/tokenization path.
+Use the same joins, phase filters, interval boundaries, quantile decomposition
+and special tokens as the MEDS workflow without materializing the event table.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Unit tests for grid.build.impute: presence-mask capture and the fill policies it precedes."""
+"""Check that observation masks record measured values before imputation."""
 
 from __future__ import annotations
 
@@ -20,9 +20,8 @@ MATCHES = {
 
 class PresenceMaskTests(unittest.TestCase):
     def setUp(self) -> None:
-        # admission 1, hours 0-3: hr observed at 0 and 2 (repeats its own prior value at hour 2
-        # to prove the mask isn't a value-diff heuristic), never observed at hour 3 until then
-        # forward-filled; mgcs/norepi_ind included to confirm they get no mask column at all.
+        # Equal heart rates at hours 0 and 2 are separate observations.
+        # Hours 1 and 3 are imputed. Neither mgcs nor norepi_ind receives a mask.
         self.grid = pl.DataFrame(
             {
                 "admissionid": [1, 1, 1, 1],
@@ -43,10 +42,10 @@ class PresenceMaskTests(unittest.TestCase):
         self.assertNotIn("norepi_ind__observed", grid.columns)
         grid = impute_grid(grid, MATCHES, scaled_numeric_tags={"hr", "urine_rate"})
         grid = grid.sort("hour")
-        # hour 1: forward-filled from hour 0's real 80.0 -- value present, but observed=0.
+        # Forward-filled hours retain a zero observation mask.
         self.assertEqual(grid["hr"].to_list(), [80.0, 80.0, 80.0, 80.0])
         self.assertEqual(grid["hr__observed"].to_list(), [1, 0, 1, 0])
-        # urine_rate: 0-filled for hours 0-2 (pre-first-observation), real reading at hour 3.
+        # The first urine measurement occurs at hour 3.
         self.assertEqual(grid["urine_rate"].to_list(), [0.0, 0.0, 0.0, 50.0])
         self.assertEqual(grid["urine_rate__observed"].to_list(), [0, 0, 0, 1])
 

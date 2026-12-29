@@ -1,9 +1,6 @@
-"""Fixed-order policy engine: baseline resolution -> curated manifests -> deterministic rules.
+"""Apply vocabulary policies in a fixed order.
 
-Order matters -- later, more specific layers intentionally override earlier, more general ones
-(see docs/aumc_vocab_rebuild_handoff.md, "Policy Layer Order"). This exact sequence was verified
-to reproduce the historical v16 vocabulary with zero row-level differences before being ported
-here as real code.
+Later layers can override earlier assignments for the same source token.
 """
 
 from __future__ import annotations
@@ -31,7 +28,7 @@ from metaicu.aumcdb.tokenized.vocab_pipeline.policies.zero_sentinel import (
     apply_zero_sentinel_normalization,
 )
 
-# Curated, one-off clinical decisions frozen as versioned manifests (see manifest_replay.py).
+# Apply the curated manifests in release order before assigning lab roles.
 CURATED_MANIFEST_LAYERS_PRE_LAB = [
     "v4_curated_unmapped",
     "v5_keep_drop_review",

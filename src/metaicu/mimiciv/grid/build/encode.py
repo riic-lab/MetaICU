@@ -20,7 +20,7 @@ __all__ = [
     "verify_one_hot_exclusive",
 ]
 
-# The reviewed manifest retains the original RASS labels for future use.
+# Combine RASS scores of +2 and above when encoding the hourly grid.
 CATEGORY_COLLAPSE = {
     "rass": {"+3 Very agitated": "+2 Agitated", "+4 Combative": "+2 Agitated"},
 }

@@ -1,16 +1,7 @@
-"""
-Combines the long-format outputs from grid.extract_numeric/extract_indicator/extract_rate
-into one dense per-admission-hour wide grid: every integer hour in [0, ceil(los_hours)) for
-every admission gets a row, with one column per resolved feature tag. Per
-icarefm_preprocessing_reference.md's A.4.1 ("No imputation is performed at this stage, time
-bins without any data remain empty"), this stage deliberately leaves un-measured feature-
-hours as null -- imputation (forward-fill vs zero-fill, per A.4.3) is grid.impute's job, kept
-separate so this stage's contract stays simple: "what was actually recorded, hour by hour."
+"""Combine hourly aggregates into a single in-memory grid.
 
-Known v1 scaling limitation: builds the whole wide grid in memory as one polars DataFrame.
-Fine at the 1000-admission bounded-test scale this pass targets; a full ~23k-admission run
-would want batching by admission range -- a natural place to add it later without changing
-this function's per-batch logic, not a reason to add that complexity now.
+Each admission contributes one row per hour from zero to ceil(los_hours)
+exclusive. Unobserved measurements remain null until imputation.
 """
 
 import logging
@@ -21,8 +12,7 @@ log = logging.getLogger(__name__)
 
 
 def _dense_admission_hour_skeleton(admissions):
-    """admissions: DataFrame with (admissionid, true_los_hours). One row per integer hour in
-    [0, ceil(los_hours)) per admission."""
+    """Generate admission-relative hour indices from each length of stay."""
     return admissions.select(
         "admissionid",
         pl.int_ranges(0, pl.col("true_los_hours").ceil().cast(pl.Int64)).alias("hour"),
@@ -32,10 +22,10 @@ def _dense_admission_hour_skeleton(admissions):
 def assemble_grid(
     admissions, numeric_long, categorical_long, indicator_on_hours, rate_long
 ):
-    """admissions: (admissionid, true_los_hours) DataFrame, from grid.sampling.load_valid_admissions
-    (already restricted to the admissions in scope for this run). The four *_long/on_hours
-    args are whatever grid.extract_* returned (each may be None if that reconstruction type
-    had no in-scope matches). Returns one wide (admissionid, hour, <every tag>) DataFrame."""
+    """Join available hourly feature tables to the admission grid.
+
+    Pass None for any group with no matching features.
+    """
     skeleton = _dense_admission_hour_skeleton(admissions)
     log.info(
         f"dense skeleton: {skeleton.height} (admissionid,hour) rows across {admissions.height} admissions"

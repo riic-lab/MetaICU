@@ -1,13 +1,7 @@
-"""
-Parse a reviewed AUMC grid feature manifest into a structured feature -> {
-reconstruction_type, target_unit, keep_matches} dict, covering all 5 mechanically-derivable
-reconstruction types: direct_numeric, categorical, treatment_indicator, derived_output_rate,
-treatment_rate. (samp was reclassified from a bespoke 'microbiology' type to
-treatment_indicator this session -- it flows through this same parser now, no special case.)
+"""Read accepted source matches and units from the reviewed AmsterdamUMCdb manifest.
 
-Only `keep`-decision matches are extracted (needs_policy/reject/unsure excluded). Refactor of
-the earlier standalone parser: same parsing logic, now a plain importable function instead of
-a script with hardcoded globals, so the grid dataset CLI (or a notebook) can call it directly.
+Only matches marked keep enter extraction. Culture orders (samp) use
+the same rules as other point-event treatment indicators.
 """
 
 import logging
@@ -25,20 +19,14 @@ EXPECTED_TABLE = {
 ALL_RECONSTRUCTION_TYPES = frozenset(EXPECTED_TABLE)
 STRUCTURAL_ZERO_TAGS = {"tri", "pt", "milrin", "adh", "milrin_ind", "adh_ind"}
 
-# Every table each reconstruction type's extractor actually consumes (not just its primary/
-# most-common one, EXPECTED_TABLE above) -- used to tell a genuinely unhandled cross-table
-# match from one that's already intentionally supported elsewhere in the codebase. Kept in
-# sync manually with grid/extract_*.py; a match whose table isn't in this set for its type is
-# the only thing that should still surface as a real anomaly.
+# Report source tables unsupported by the extractor for each reconstruction type.
 SUPPORTED_TABLES = {
     # listitems only when a CATEGORICAL_CONSTANT override exists (unit_conversion_overrides.py) --
     # see extract_numeric._build_numeric_from_listitems_const
     "direct_numeric": {"numericitems", "listitems"},
     "derived_output_rate": {"numericitems", "listitems"},
     "categorical": {"listitems"},
-    # drugitems/processitems contribute [start,stop] intervals; numericitems/listitems/
-    # procedureorderitems contribute point-in-time hours -- see extract_indicator.py's
-    # POINT_TABLES and _build_processitems_on_hours
+    # Drug and process records span intervals. The other tables record point events.
     "treatment_indicator": {
         "drugitems",
         "processitems",
@@ -46,8 +34,7 @@ SUPPORTED_TABLES = {
         "listitems",
         "procedureorderitems",
     },
-    # numericitems only for ufilt, whose source is a fluid-output measurement, not a drugitems
-    # administration record -- see treatment_rate_formulas.py's "raw_value_numericitems" formula
+    # Ultrafiltration rates come from fluid output measurements in numericitems.
     "treatment_rate": {"drugitems", "numericitems"},
 }
 
@@ -96,8 +83,7 @@ def _parse_feature_block(block_text):
 
 
 def parse_manifest(manifest_path: Path | None = None, reconstruction_types=None):
-    """Returns (in_scope: dict[tag -> feature info], report: dict) where report has
-    skipped_wrong_type / skipped_zero_keep / anomalies lists for logging by the caller."""
+    """Return accepted features and a report of skipped features and source-table anomalies."""
     reconstruction_types = set(reconstruction_types or ALL_RECONSTRUCTION_TYPES)
     path = manifest_path or DEFAULT_REVIEWED_MANIFEST
     text = Path(path).read_text()

@@ -1,7 +1,7 @@
-"""Build an iCareFM-style feature manifest for the AUMC grid fork.
+"""Identify candidate AmsterdamUMCdb sources for each iCareFM grid feature.
 
-This module only describes feature/source candidates. It does not scan raw
-Amsterdam CSV rows and does not apply tokenization emit/drop policy.
+Candidate selection uses the source vocabulary and mappings. It does
+not require raw patient records.
 """
 
 from __future__ import annotations
@@ -297,7 +297,7 @@ def _reconstruction_type(tag: str, feature_type: str, target_unit: str) -> str:
 
 
 def _default_note(tag: str, reconstruction_type: str) -> str:
-    """Human-readable notes for intentionally special features."""
+    """Describe source limitations and derivation rules for the candidate manifest."""
 
     notes = {
         "ethnic": "No ethnicity column is present in raw AmsterdamUMCdb admissions.",
@@ -675,9 +675,8 @@ def write_manifest_review_markdown(
         f"Source manifest: `{manifest_path}`",
         f"Source candidate examples: `{candidate_examples_path}`",
         "",
-        "This file is for manual review of stage-1 candidate matching for the iCareFM-style hourly-grid fork.",
-        "Matches are Amsterdam source-vocab rows. Mapping tables such as supplied vocab and OpenICU are evidence routes for finding those source rows, not separate duplicate matches.",
-        "The matches are broad source candidates, not final extraction decisions. A noisy match here means stage 2 needs stricter per-feature source selection.",
+        "Each candidate represents one AmsterdamUMCdb vocabulary row. Multiple mappings can identify the same row.",
+        "Review the source, specimen and units before marking a candidate for extraction.",
         "",
         "## Format Template",
         "",

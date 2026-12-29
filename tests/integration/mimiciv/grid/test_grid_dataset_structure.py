@@ -1,11 +1,4 @@
-"""Fast structural tests for the installable MIMIC-IV hourly-grid pipeline. Mirrors
-tests/integration/aumcdb/grid/test_grid_dataset_structure.py, adapted for two real differences: no
-unit_of_analysis (M4_grid's split is unconditionally by subject_id, its shard/metadata output
-unconditionally admission-grain -- see GridDatasetConfig's own docstring), and a dedicated
-regression test for the Stage 0 split-by-subject fix (grid.build.split.assign_splits used to
-accept a `unit` parameter that could split by admission instead, a real cross-split leakage
-risk for multi-admission patients -- never triggered in practice, but removed entirely rather
-than left as a footgun)."""
+"""Check subject-level splits and admission-level MIMIC-IV grid outputs."""
 
 from __future__ import annotations
 
@@ -289,10 +282,7 @@ class GridDatasetStructureTests(unittest.TestCase):
     def test_split_always_groups_by_subject_id_even_when_leakage_would_otherwise_occur(
         self,
     ) -> None:
-        # subject 100 has two admissions; if splitting ever fell back to admission-level (the
-        # Stage 0 bug this guards against), a 50/50-ish train/test split could easily place
-        # admission 1 in train and admission 2 in test for the SAME patient -- real leakage.
-        # Run many seeds: every one must keep both of subject 100's admissions in the same split.
+        # Both admissions for subject 100 must share a split for every seed.
         admissions = pl.DataFrame(
             {
                 "admissionid": [1, 2, 3, 4, 5, 6],
@@ -316,9 +306,7 @@ class GridDatasetStructureTests(unittest.TestCase):
             )
 
     def test_split_has_no_admission_level_fallback_parameter(self) -> None:
-        # assign_splits must not accept a unit-of-analysis-style parameter at all -- the Stage 0
-        # fix removed it entirely rather than defaulting it to "subject", so there is no
-        # remaining code path that could ever select admission-level splitting.
+        # The split API always groups admissions by subject.
         import inspect
 
         params = list(inspect.signature(assign_splits).parameters)

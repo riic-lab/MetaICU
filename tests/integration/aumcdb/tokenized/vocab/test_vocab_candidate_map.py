@@ -1,4 +1,4 @@
-"""Tests for Step 4 candidate-map construction."""
+"""Test candidate matching between AmsterdamUMCdb tokens and source evidence."""
 
 from __future__ import annotations
 

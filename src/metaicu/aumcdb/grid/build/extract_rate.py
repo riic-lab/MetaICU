@@ -1,22 +1,8 @@
-"""
-treatment_rate raw extraction -- new module (this reconstruction type never had a real
-extractor; ../check_treatment_rate_v1.py was diagnostic only, plotting raw per-row segments,
-not the hour-level aggregate the actual grid needs). Applies each match's decided formula
-(treatment_rate_formulas.py: raw_rate / dose_over_duration variants + cross-drug factor),
-the documented implausible-duration filter (drop duration<=0 rows -- data corruption, not a
-statistical outlier judgment call, so in scope for v1), then aggregates to 1h admission-
-relative bins with MEAN (per icarefm_preprocessing_reference.md's A.4.1: "continuous
-treatment (infusion rates) -> mean aggregation per bin"), exploding each drugitems row's
-[start,stop] interval across every hour it covers first (a continuous-infusion row can span
-many hours; the grid needs one value per hour, not one value per raw row).
+"""Aggregate treatment rates by admission, tag and hour.
 
-`ufilt` is a special case within this reconstruction type: its source is a numericitems fluid-
-output measurement, not a drugitems administration record, so it has no dose/duration
-formula at all -- just the raw `value`, median-aggregated per hour exactly like a
-direct_numeric feature (see treatment_rate_formulas.py's "raw_value_numericitems" formula).
-
-Output: one long-format (admissionid, tag, hour, agg_value) DataFrame, analogous to
-grid.extract_numeric's numeric_long but for treatment_rate.
+Apply the drug-specific duration filters, conversions and rate limits in
+treatment_rate_formulas. Average rates over records covering each hour.
+For ultrafiltration, take the hourly median of recorded fluid output.
 """
 
 import logging
@@ -47,8 +33,7 @@ _FORMULA_EXPR = (
 
 
 def _explode_interval_mean(df):
-    """df has start_h/stop_h/converted_value/tag/match_key columns already -- explode each
-    row's interval into one entry per covered hour."""
+    """Expand each treatment interval into one row per covered hour."""
     df = df.with_columns(
         pl.col("start_h").floor().cast(pl.Int64).alias("hour_start"),
     )
@@ -69,12 +54,7 @@ def _explode_interval_mean(df):
 def _extract_drugitems_matches(
     raw_data_dir, admissions, admission_ids, in_scope_tags, raw_shards_dir=None
 ):
-    """Batched: one scan of drugitems.csv across every in-scope tag's drugitems-sourced matches
-    (matches the one-scan-per-table pattern already used in extract_numeric.py/
-    extract_indicator.py) -- previously did one scan per match (15 separate scans of the same
-    818MB file), now does one. Fan-out from (itemid,ordercategoryid) to tag/formula/factor is a
-    join, same reasoning as extract_indicator.py's drugitems join (an itemid can in principle
-    feed more than one tag)."""
+    """Scan drugitems once and join each item and order category to its rate formulas."""
     match_rows = [
         {
             "itemid": m["itemid"],
@@ -119,9 +99,7 @@ def _extract_drugitems_matches(
     )
 
     df = df.join(lookup, on=["itemid", "ordercategoryid"], how="inner")
-    # duration>0 (data-validity) for every tag by default (min_duration=0.0); benzdia/hep/
-    # loop_diur/prop additionally require duration>60s (root cause 3's amplification fix --
-    # see treatment_rate_formulas.py's MIN_DURATION_SECONDS comment)
+    # Exclude intervals at or below the minimum duration for each drug.
     df = df.filter(pl.col("duration") > pl.col("min_duration"))
     df = df.with_columns(
         (pl.col("start_admission_relative_ms") / HOUR_MS).alias("start_h"),
@@ -129,9 +107,7 @@ def _extract_drugitems_matches(
         _FORMULA_EXPR.alias("converted_value"),
     )
 
-    # rate-ceiling filter (drop as missing, not clip -- same convention as
-    # grid/plausibility_bounds.py): generous per-drug backstop for benzdia/hep/loop_diur/prop,
-    # see treatment_rate_formulas.py's RATE_CEILING comment for sourcing.
+    # Exclude out-of-range rates before aggregation.
     if RATE_CEILING:
         before = df.height
         hi_map = {tag: ceil for tag, ceil in RATE_CEILING.items()}
@@ -170,9 +146,7 @@ def _extract_drugitems_matches(
 
 
 def _extract_ufilt(raw_data_dir, admissions, admission_ids, raw_shards_dir=None):
-    """No route filter -- see treatment_rate_formulas.py's ufilt entry for why (the raw CSV
-    has no column that reproduces amsterdam_pipeline's SUBJECT_FLUID_OUTPUT/MEASUREMENT_BEDSIDE
-    split; pooling unfiltered is an accepted, quantified tradeoff)."""
+    """Pool ultrafiltration readings because the raw table does not distinguish routes."""
     m = TREATMENT_RATE_MATCHES["ufilt"][0]
     df = (
         scan_raw_table(raw_data_dir, "numericitems", admissions, raw_shards_dir)
@@ -186,11 +160,7 @@ def _extract_ufilt(raw_data_dir, admissions, admission_ids, raw_shards_dir=None)
     if df.height == 0:
         return None
 
-    # negative-value floor (drop as missing, not clip): checked 2026-07-14
-    # (grid/_check_open_flags.py) -- only 6 of 98383 raw rows (0.006%) are negative, min -228,
-    # across 6 admissions. Too small to matter either way, but a fluid-output rate has no
-    # physical negative reading, so dropped for consistency with the rest of the pipeline's
-    # missing-not-clipped convention.
+    # Discard negative fluid output readings.
     before = df.height
     df = df.filter(pl.col("value") >= 0.0)
     log.info(f"ufilt: dropped {before - df.height} rows with negative value")
@@ -210,16 +180,11 @@ def extract_treatment_rate(
     tags=None,
     raw_shards_dir=None,
 ):
-    """Ignores the manifest's matches dict -- treatment_rate's formulas are hand-curated in
-    treatment_rate_formulas.py (the manifest's per-match decision-reason text is prose, not a
-    structured formula; TREATMENT_RATE_MATCHES is the executable transcription of it, already
-    regression-checked against the manifest's kept-match list). admissions: DataFrame from
-    grid.raw_csv.load_admissions(). admission_ids: optional iterable to restrict extraction
-    to; None = full population. tags: optional subset of treatment_rate tags to extract
-    (mirrors the CLI's --features filter for the other reconstruction types, which don't
-    route through this hardcoded table); None = all 10. Returns one long-format
-    (admissionid, tag, hour, agg_value) DataFrame -- mean aggregation for drugitems-sourced
-    rate matches (icarefm A.4.1's continuous-treatment rule), median for ufilt's raw value."""
+    """Return hourly rates as (admissionid, tag, hour, agg_value).
+
+    TREATMENT_RATE_MATCHES defines the source records and conversions.
+    By default, extract all treatment tags for all admissions.
+    """
     in_scope_tags = (
         set(TREATMENT_RATE_MATCHES)
         if tags is None

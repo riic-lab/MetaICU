@@ -1,9 +1,6 @@
-"""OMOP target_concept_id==0 normalization -- a deterministic rule, not a curated decision.
+"""Treat OMOP concept ID 0 as an unmatched mapping.
 
-``0`` is OMOP's own "no matching concept" sentinel (see evidence_normalization.py's own rule:
-retain it as evidence, never convert it into a real target). Any row that reaches this layer
-with target_concept_id==0 is a leftover sentinel and must be nulled out and demoted to
-non-emitted metadata -- see docs/policy_decisions.md's target_concept_id quirk note.
+Clear the target concept ID and retain the row as metadata only.
 """
 
 from __future__ import annotations

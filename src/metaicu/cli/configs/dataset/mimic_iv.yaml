@@ -1,8 +1,6 @@
 # @package _global_
-# mimic_iv selection for the dataset-dispatching grid_build_dataset/grid_build_manifest CLIs.
-# No split.unit_of_analysis -- M4_grid's split is unconditionally by subject_id and its
-# shard/metadata output is unconditionally admission-grain (see
-# metaicu.mimiciv.grid.build.build_workflow.GridDatasetConfig's docstring).
+# MIMIC-IV splits patients by subject_id and writes one record per ICU stay
+# in metadata.csv.
 dataset_name: mimic_iv
 
 paths:

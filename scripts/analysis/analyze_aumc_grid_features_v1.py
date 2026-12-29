@@ -1,17 +1,8 @@
 #!/usr/bin/env python3
-"""
-v1 grid dataset feature diagnostics: per-feature missingness, rows-present-per-admission
-distribution, and value histograms (raw + log1p) for continuous features. Train split only
-(avoid val/test leakage into any outlier/transform decision this informs). Reads directly
-from grid_dataset_v1/train/*.parquet -- dataset is small (53MB), safe on the login node.
+"""Summarize missingness, coverage per admission and training feature distributions.
 
-Outputs (all under {dataset_dir}/plots/):
-  summary_stats.csv              -- one row per feature: missingness, rows-present stats,
-                                     and (for continuous features) value distribution stats
-  missingness_by_feature.png     -- all 115 features, sorted, colored by reconstruction_type
-  rows_per_admission/*.png       -- one grid figure per reconstruction_type
-  value_histograms/<feature>.png -- one figure per continuous feature (raw + log1p panels)
-  value_histograms_overview.png  -- small-multiples quick-scan of all continuous features
+Write summary_stats.csv, missingness and coverage plots, and individual and
+combined histograms of continuous features under the dataset's plots directory.
 """
 
 import argparse
@@ -39,7 +30,7 @@ def load_train_df(dataset_dir: Path) -> pl.DataFrame:
 
 
 def rows_present_per_admission(df, feature):
-    """One count per admission: how many hours have a non-null value for this feature."""
+    """Count hours with a non-null feature value for each admission."""
     return (
         df.group_by("admissionid")
         .agg(pl.col(feature).is_not_null().sum().alias("n_present"))["n_present"]
@@ -106,9 +97,7 @@ def value_stats(values):
 
 
 def symlog_bin_edges(values, linthresh, n=80):
-    """Bin edges matching the symlog axis's own warping (log-spaced beyond +-linthresh, linear
-    in between) -- plain linear bins across the full raw range would be dominated by a handful
-    of extreme sentinel values (e.g. resp's -28691) and crush the real data near 0 into one bar."""
+    """Space bins linearly within ±linthresh and logarithmically in both tails."""
     lo, hi = float(values.min()), float(values.max())
     parts = [np.linspace(-linthresh, linthresh, max(n // 4, 5))]
     if lo < -linthresh:
@@ -121,10 +110,11 @@ def symlog_bin_edges(values, linthresh, n=80):
 
 
 def plot_value_histogram(values, feature, unit, out_path):
-    """Left panel: raw values, linear x, log y. Right panel: log-scale x for non-negative
-    features (excl. exact zeros, which log can't represent); symlog x (handles negatives and
-    zero natively, linear near 0 beyond +-linthresh) for features with negative values. Both
-    panels use log y throughout -- empty bins just don't render, standard for count histograms."""
+    """Plot log counts against raw values and a logarithmic value axis.
+
+    The log axis excludes zeros. Features with negative values use a symmetric
+    log axis that includes zero.
+    """
     non_negative = np.min(values) >= 0
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     axes[0].hist(values, bins=80, color="steelblue")

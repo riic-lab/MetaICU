@@ -1,9 +1,7 @@
-"""Build deterministic subject-level train/val/test splits.
+"""Assign each AmsterdamUMCdb patient to one train, validation or test split.
 
-The split artifact is intentionally small and stable: one row per Amsterdam
-``patientid`` with two columns, ``subject_id`` and ``split``. Downstream stages
-join this manifest by subject_id/patientid and must never split admissions from
-one patient across multiple cohorts.
+The manifest contains one (subject_id, split) pair per patientid. All
+admissions for that patient share the same assignment.
 """
 
 from __future__ import annotations

@@ -138,10 +138,7 @@ def write_bounded_aumc_raw(raw_dir: Path) -> None:
                 "iscontinuous": 1,
             },
             {
-                # a real clinical value that collides with pandas' default na_values vocabulary
-                # (confirmed present in real AmsterdamUMCdb data: 1,677 drugitems rows) --
-                # regression fixture for read_latin1_csv_batches' keep_default_na fix: must
-                # round-trip as the literal string "None", not become an actual null.
+                # "None" is a valid dose unit label and must survive CSV parsing.
                 "admissionid": 20,
                 "orderid": 2,
                 "ordercategoryid": 24,

@@ -1,24 +1,9 @@
-"""
-treatment_indicator raw extraction: drugitems/processitems matches contribute [start,stop]
-interval overlap with 1h admission-relative bins (hour = ms // 3_600_000); numericitems/
-listitems/procedureorderitems matches contribute a point-in-time hour instead, since none of
-those three have an interval field. Per A.4.3 (icarefm_preprocessing_reference.md), treatment
-indicators are never forward-filled -- an hour with no covering event is simply Off, not
-carried-forward state -- so the only output needed is the DISTINCT set of "On" hours per
-(tag, admissionid); grid.assemble pivots this into the dense grid (On for these hours, Off/0
-elsewhere) without needing a separately-materialized dense frame here.
+"""Identify each (admissionid, tag, hour) with a recorded treatment.
 
-Refactor of ../extract_treatment_indicator.py into plain functions taking explicit params
-(matches dict, raw_data_dir, admissions, optional admission_ids filter) instead of module-
-level globals + a __main__ script. Adds procedureorderitems as a third point-event table
-(needed for `samp`, reclassified from a bespoke 'microbiology' type to treatment_indicator
-this session -- its 14 kept matches are all procedureorderitems, exactly the same "any row in
-this hour = On" semantics as the existing numericitems/listitems point matches, just no
-value/valueid column to carry -- procedureorderitems only has
-admissionid/itemid/admission_relative_ms). Logic is otherwise unchanged from the parquet-based
-version -- only the data-access layer (grid.raw_csv instead of utils.parquet_datasets)
-differs, regression-checked against the original script's treatment_indicator_on_hours.parquet
-output for the pre-existing 25 features.
+Drug and process intervals contribute to every hour they overlap.
+Numeric items, list items and procedure orders contribute only to
+the hour of the event. Grid assembly sets all other hours to zero.
+The samp indicator records culture orders, regardless of culture results.
 """
 
 import logging
@@ -33,7 +18,7 @@ log = logging.getLogger(__name__)
 
 
 def _load_matches(matches):
-    """matches: tag -> feature info dict, from grid.build.manifest_parser.parse_manifest()."""
+    """Select treatment indicators from the parsed manifest."""
     drugitems_matches, processitems_matches, point_matches = [], [], []
     for tag, info in matches.items():
         if info["reconstruction_type"] != "treatment_indicator":
@@ -56,7 +41,7 @@ def _load_matches(matches):
 
 
 def _interval_on_hours(df, tag_expr):
-    """df must have start_admission_relative_ms/stop_admission_relative_ms + tag column."""
+    """Expand each tagged interval into the admission hours it covers."""
     df = df.filter(pl.col("stop_admission_relative_ms") >= 0)
     df = df.with_columns(
         pl.max_horizontal(pl.col("start_admission_relative_ms"), 0).alias("start_ms"),
@@ -77,9 +62,10 @@ def _interval_on_hours(df, tag_expr):
 def _build_drugitems_on_hours(
     matches, raw_data_dir, admissions, admission_ids, raw_shards_dir=None
 ):
-    """An (itemid,ordercategoryid) pair can legitimately feed more than one indicator (e.g.
-    Propofol under Spuitpompen counts for both prop_ind and the broader sed indicator) --
-    join() fans this out into one row per tag automatically, no 1:1 assumption needed."""
+    """Map each drug and order category to every applicable indicator.
+
+    For example, a propofol infusion can set both prop_ind and sed.
+    """
     if not matches:
         return None
     itemids = list({itemid for _, itemid, _ in matches})
@@ -201,10 +187,10 @@ def extract_treatment_indicator(
     admission_ids=None,
     raw_shards_dir=None,
 ):
-    """matches: tag -> feature info dict, from grid.build.manifest_parser.parse_manifest(). admissions:
-    DataFrame from grid.raw_csv.load_admissions(). admission_ids: optional iterable to
-    restrict extraction to; None = full population. Returns a single (admissionid, tag, hour)
-    DataFrame of distinct "On" hours, or None if no matches at all."""
+    """Return distinct (admissionid, tag, hour) rows or None if no matches exist.
+
+    Pass admission_ids to restrict extraction to a subset of admissions.
+    """
     drugitems_matches, processitems_matches, point_matches = _load_matches(matches)
     log.info(
         f"drugitems match count: {len(drugitems_matches)}, "

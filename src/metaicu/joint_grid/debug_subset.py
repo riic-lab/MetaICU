@@ -54,9 +54,7 @@ def select_debug_admission_ids(
             for (decile,), decile_group in rest.sort("_decile").group_by(
                 ["_decile"], maintain_order=True
             ):
-                # max(1, ...) only when decile_frac itself asks for a nonzero sample -- guards
-                # against rounding a small decile*decile_frac down to 0, without overriding an
-                # explicit decile_frac=0.0 ("tail only, no stratified remainder").
+                # Keep at least one admission per nonempty bin unless the sample is tail-only.
                 n_sample = (
                     max(1, round(decile_group.height * decile_frac))
                     if decile_frac > 0

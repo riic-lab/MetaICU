@@ -46,9 +46,8 @@ class GridDatasetStructureTests(unittest.TestCase):
         self.assertEqual(MIMIC_ADM_ORIGIN_CATEGORIES, expected_origin)
         self.assertEqual(ORIGIN_TOP4["Eerste Hulp afdeling zelfde ziekenhuis"], "ed")
         self.assertEqual(ORIGIN_TOP4["CCU/IC zelfde ziekenhuis"], "icu_ccu")
-        # AUMC's intra-hospital ward transfer and MIMIC's inter-facility transfer are deliberately
-        # merged into one shared "transferred" bucket -- not the same clinical concept, but merged
-        # specifically to avoid a perfectly cohort-exclusive category.
+        # The shared "transferred" category covers ward transfers in AmsterdamUMCdb
+        # and facility transfers in MIMIC-IV. Separate categories would identify the cohort.
         self.assertEqual(
             ORIGIN_TOP4["Verpleegafdeling zelfde ziekenhuis"], "transferred"
         )

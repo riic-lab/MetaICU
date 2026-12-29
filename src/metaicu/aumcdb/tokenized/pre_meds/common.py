@@ -20,12 +20,7 @@ ADMISSION_ANCHOR_COLUMNS = [
 
 
 def admission_anchor_columns(anchors: pl.DataFrame) -> list[str]:
-    """Return anchor columns available in this admission frame.
-
-    Split-aware pre-MEDS runs add a small ``split`` column to admissions.
-    The transform functions should carry it through joins when present, while
-    preserving the previous flat-output behavior when it is absent.
-    """
+    """Return admission anchor columns, including split when available."""
     columns = list(ADMISSION_ANCHOR_COLUMNS)
     if "split" in anchors.columns:
         columns.append("split")

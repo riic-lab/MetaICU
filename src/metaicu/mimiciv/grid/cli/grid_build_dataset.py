@@ -1,7 +1,6 @@
-"""Hydra CLI for raw MIMIC-IV to iCareFM-style hourly grid construction.
+"""Build a MIMIC-IV hourly grid with integer ICU stay IDs.
 
-Use metaicu.joint_grid.cli.build_dataset (grid_build_joint_dataset) only for pooled fitting or a
-joint namespaced output. This command is the standard Int64-admissionid MIMIC-IV build.
+Use grid_build_joint_dataset for pooled scaling or cohort-prefixed IDs.
 """
 
 from __future__ import annotations

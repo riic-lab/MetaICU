@@ -1,12 +1,8 @@
-"""GCS (Glasgow Coma Scale) score-component emission policy.
+"""Emit Glasgow Coma Scale components as individual score events.
 
-Two rules, both keyed on a fixed, small set of accepted OMOP concept IDs (not curated per source
-token): (1) every ``listitems`` row mapped to one of the six accepted GCS eye/motor/verbal
-component concepts is emitted directly as ``dynamic_event/score_component`` -- this supersedes an
-earlier policy that expected runtime GCS-total derivation; (2) itemid ``14482`` ("RA_Verbal") is
-an isolated, itemid-specific mapping error onto the motor-response concept instead of its own
-verbal-response concept, corrected here since every other Verbal-family itemid already resolves
-correctly.
+Listitems mapped to the six accepted eye, motor and verbal concepts receive
+the dynamic_event/score_component role. Item 14482 (RA_Verbal) uses the
+verbal response concept in place of its source mapping to motor response.
 """
 
 from __future__ import annotations

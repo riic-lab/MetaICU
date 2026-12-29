@@ -13,7 +13,7 @@ from metaicu.cli.datasets import load_grid_module
 
 @hydra.main(version_base=None, config_path="configs", config_name="grid_dataset")
 def main(cfg: DictConfig) -> None:
-    """Build a split-aware iCareFM-style hourly grid for whichever dataset= is selected."""
+    """Build the selected dataset and its split-specific hourly grids."""
 
     OmegaConf.resolve(cfg)
     dataset_name = str(OmegaConf.select(cfg, "dataset_name"))

@@ -1,10 +1,5 @@
-# Hydra config for iCareFM-style grid feature-manifest construction.
-#
-# Minimal invocation:
-#   grid_build_manifest paths.parent_dir=/path/to/workspace
-#
-# This stage does not scan raw Amsterdam rows. It reads the iCareFM seed feature
-# list plus vocabulary/source mapping artifacts and writes a candidate manifest.
+# Match iCareFM features to AmsterdamUMCdb vocabulary and source mappings.
+#   grid_build_manifest dataset=aumcdb paths.parent_dir=/path/to/workspace
 
 paths:
   parent_dir: null

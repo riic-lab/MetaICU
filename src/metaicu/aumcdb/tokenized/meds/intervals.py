@@ -36,15 +36,10 @@ def interval_events(
     table: str,
     include_phases: Sequence[str],
 ) -> tuple[pl.DataFrame, list[dict], dict]:
-    """Emit START/END boundary events for drugitems or processitems.
+    """Emit up to two events per interval, filtering START and END independently.
 
-    Data shape:
-      in:  pre-MEDS parquet with starttime/stoptime and *_admission_relative_ms columns
-      out: debug frame — up to 2 rows per source row (START + optional END)
-    Returns (events_df, exclusion_records, interval_audit_dict).
-
-    drugitems join key: (itemid, ordercategoryid)
-    processitems join key: (itemid,)
+    Match drugitems by (itemid, ordercategoryid) and processitems by itemid.
+    Return events, exclusion records and an audit of interval end times.
     """
     if table == "drugitems":
         join_key_renames = {

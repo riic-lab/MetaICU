@@ -1,8 +1,6 @@
-"""Causal mean-binning for high-frequency Amsterdam numeric pre-MEDS rows.
+"""Bin high-frequency measurements using the training split's signal inventory.
 
-The transform is reusable, but it is orchestrated by the pre-MEDS workflow.
-It reads a frozen train-derived high-frequency inventory and writes a derived
-``numericitems_binned`` parquet dataset without modifying raw ``numericitems``.
+Write causal means to numericitems_binned and preserve the raw numericitems.
 """
 
 from __future__ import annotations

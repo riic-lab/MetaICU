@@ -1,6 +1,6 @@
 # Raw MIMIC-IV to iCareFM-style hourly grid.
 # Minimal invocation:
-#   grid_build_dataset paths.parent_dir=/path/to/workspace
+#   grid_build_dataset dataset=mimic_iv paths.parent_dir=/path/to/workspace
 
 paths:
   parent_dir: null
@@ -9,15 +9,13 @@ paths:
   output_dir: null          # defaults to parent_dir/data/grid
   audit_dir: null           # defaults to parent_dir/audits/grid_dataset
   manifest_path: null       # defaults to the packaged reviewed MIMIC-IV feature manifest
-  admission_ids_file: null  # optional one-admissionid(=stay_id)-per-line bounded cohort
-  external_artifacts_dir: null  # optional: another (or this same) dataset's already-built grid
-                                 # output_dir -- pools this run's own per-tag stats with that
-                                 # build's saved scalers.pkl/categorical_encoding.csv, weighted by
-                                 # each side's sqrt(n_train_admissions) mass, instead of fitting solo
+  admission_ids_file: null  # optional file with one stay_id per line
+  # Set this to an existing grid directory to combine categorical vocabularies
+  # and pool scalers with cohort weights proportional to sqrt(training admissions).
+  external_artifacts_dir: null
 
 split:
-  # Always by subject_id (grid.build.split.assign_splits) -- no unit_of_analysis knob here, unlike
-  # aumcdb: M4_grid's shard/metadata output is unconditionally admission-grain.
+  # Split by subject_id. Each ICU stay has its own admission ID.
   train_frac: 0.8
   val_frac: 0.1
   test_frac: 0.1
@@ -28,8 +26,7 @@ run:
   raw_shard_rows: 5000000
   sample_size: null
   patients_per_file: 1000
-  random_seed: 42  # drives admission subsampling, split assignment, and treatment
-                    # (QuantileTransformer) scaler fitting -- one knob for every random component
+  random_seed: 42  # stay sampling, patient splits and treatment quantiles
   features: null
   reconstruction_types: null
   apply_inclusion_criteria: true

@@ -179,11 +179,7 @@ NULL_TEXT_LITERALS = ["none", "nan", "null", "<na>"]
 
 
 def _is_null_text_expr(column: str) -> pl.Expr:
-    """True for an actually-null value, an empty/whitespace string, or a literal null-text
-    token (e.g. the raw AmsterdamUMCdb export encodes some missing ``unit`` cells as the literal
-    text "None", not an empty field). Mirrors the historical pipeline's ``normalize_code``/this
-    package's ``policy_common.norm_key`` null-literal convention.
-    """
+    """Recognize nulls, blank fields and null literals such as "None" in unit fields."""
 
     text = _text_expr(column)
     return (
@@ -429,10 +425,7 @@ def validate_source_vocab(
 def compare_to_reference(
     extracted: pd.DataFrame, reference: pd.DataFrame
 ) -> pd.DataFrame:
-    """Compare extracted source vocab against a supplied reference vocabulary.
-
-    This optional regression audit is intentionally simple at current vocab scale.
-    """
+    """Compare extracted source tokens with an optional reference vocabulary."""
 
     compare_columns = SOURCE_VOCAB_COLUMNS
     left = extracted[compare_columns].copy()

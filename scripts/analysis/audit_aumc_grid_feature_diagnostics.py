@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""
-Quantitative companion to analyze_features_v2.py's plots: for every continuous feature,
-compute the numbers needed to make a log-transform / outlier-method decision without having
-to eyeball all 82 PNGs by hand -- skew (raw vs log), zero-inflation, MAD-degeneracy, negative
-values, exclusion % per method at raw vs log scale, and a simple "sentinel spike" check (an
-exact repeated value sitting at the top of the range, which usually means a device/EHR cap
-rather than a real biological outlier).
+"""Summarize outlier diagnostics for each continuous training feature.
 
-Output: audits/grid_dataset_v1/plots_v2/outlier_methods/feature_diagnostics.json
+Compare skewness and exclusion rates before and after log transformation.
+Report zero and negative values, zero median absolute deviation, and frequent
+maxima that may indicate a sentinel code or instrument limit.
 """
 
 import argparse
@@ -70,8 +66,7 @@ def excl_pct(data, bounds):
 
 
 def sentinel_spike(values, top_frac=0.001):
-    """Flags a value that is both (a) at/near the max and (b) repeated far more often than
-    its neighbors -- the signature of a device ceiling or EHR sentinel code, not real biology."""
+    """Flag a maximum repeated at least five times and in at least top_frac of rows."""
     vmax = values.max()
     n_at_max = int((values == vmax).sum())
     if n_at_max < 5:

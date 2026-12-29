@@ -1,12 +1,7 @@
-"""Bounded regressions for shared raw ingestion used by the MIMIC-IV grid pipeline. Mirrors
-tests/integration/common/test_shared_aumc_io.py's role; adapted for real differences -- UTF-8
-gzip source (not Latin-1 plain CSV), ISO timestamp strings parsed to Datetime once at
-shard-build time (not AUMC's already-integer-millisecond timestamps), no sentinel convention.
+"""Check MIMIC-IV ingestion from compressed UTF-8 CSVs and cached Parquet.
 
-Includes a dedicated regression test for a real bug found while building this layer: pandas'
-default na_values list treats literal strings like "None"/"NA"/"NULL" as missing, silently
-nulling real MIMIC-IV clinical values (e.g. chartevents' "None" meaning "no O2 delivery
-device") -- fixed via keep_default_na=False + na_values=[""] in raw_shards.read_gzip_csv_batches.
+Shard creation parses ISO timestamps and preserves string values such as
+"None", which can indicate the absence of an oxygen delivery device.
 """
 
 from __future__ import annotations
@@ -79,7 +74,7 @@ class SharedMimicIoTests(unittest.TestCase):
         ).collect()
         self.assertIn("café", labevents["comments"].to_list())
         self.assertEqual(labevents.schema["valuenum"], pl.Float64)
-        # timestamps are parsed to Datetime ONCE at shard-build time, not left as raw ISO strings
+        # Shard creation parses ISO strings into datetimes.
         chartevents = pl.scan_parquet(
             str(self.raw_shards_dir / "chartevents/*.parquet")
         ).collect()
@@ -89,7 +84,7 @@ class SharedMimicIoTests(unittest.TestCase):
         self.assertEqual(reused["chartevents"]["action"], "reused")
 
     def test_literal_none_and_na_strings_are_not_corrupted_to_null(self) -> None:
-        # regression test for the read_gzip_csv_batches na_values bug -- see module docstring.
+        # Preserve the device label "None".
         self._build_shards()
         chartevents = pl.scan_parquet(
             str(self.raw_shards_dir / "chartevents/*.parquet")
@@ -98,7 +93,7 @@ class SharedMimicIoTests(unittest.TestCase):
         self.assertEqual(none_row.height, 1)
         self.assertEqual(none_row["value"].to_list(), ["None"])
         self.assertFalse(none_row["value"].is_null().any())
-        # a genuinely empty numeric field (valuenum for this same row) must still be a real null.
+        # An empty valuenum field represents a missing value.
         self.assertTrue(none_row["valuenum"].is_null().all())
 
     def test_grid_hourly_extraction_matches_csv_scan_and_shared_shards(self) -> None:
@@ -131,8 +126,7 @@ class SharedMimicIoTests(unittest.TestCase):
             csv_numeric.select(columns).sort(columns[:-1]),
             shard_numeric.select(columns).sort(columns[:-1]),
         )
-        # admission 10's pre-intime row (itemid 1, value 999.0) must be filtered out of both
-        # paths (negative admission_relative_ms) -- only the two real readings survive.
+        # Both paths must exclude measurements taken before ICU admission.
         self.assertEqual(shard_numeric["agg_value"].sort().to_list(), [81.0, 90.0])
 
 

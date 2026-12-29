@@ -1,13 +1,7 @@
 # AUMC Grid Feature Manifest Candidate Review
 The final model-input inventory is [tte_jepa_features.csv](../../../common/grid/data/tte_jepa_features.csv), with its accompanying schema and category/target sidecars. The tag sections below retain the original ICareFM reference tags and source-review evidence; they do not themselves enumerate the final exported features. Current extraction uses the per-match `keep` decisions and implemented reconstruction rules.
 
-Source manifest: the reviewed AUMC grid feature manifest generated during development.
-Source candidate examples: the accompanying grid-manifest audit export generated during development.
-
-This file is for manual review of stage-1 candidate matching for the iCareFM-style hourly-grid fork.
-Matches are Amsterdam source-vocab rows. Mapping tables such as supplied vocab and OpenICU are evidence routes for finding those source rows, not separate duplicate matches.
-The matches are broad source candidates, not final extraction decisions. A noisy match here means stage 2 needs stricter per-feature source selection.
-
+Each candidate represents one AmsterdamUMCdb vocabulary row. The supplied vocabulary and OpenICU mappings can identify the same source row. The decision for each match determines whether the extractor includes it.
 ## Format Template
 
 ```text
@@ -2379,7 +2373,7 @@ match 3:
 
 match 4:
   - decision: `keep`
-  - decision reason: `Magnesium (overig) -- accepted per user policy.`
+  - decision reason: `Include Magnesium (overig) in the magnesium channel.`
   - table: `numericitems`
   - itemid: `9953`
   - source token: `LAB//9953//mmol/l`
@@ -3223,7 +3217,7 @@ The original Table S3 CSV retains the reference tag; no total is emitted in the 
 
 match 1:
   - decision: `keep`
-  - decision reason: `keep -- intubation retained as its own valid GCS-V category (not merged into V=1); avoids the systematic downward bias of imputing a numeric substitute for an intubated-but-possibly-neurologically-intact patient. Per user decision: GCS is exploded into separate M/V/E channels rather than forcing a single imputed numeric total.`
+  - decision reason: `Keep intubation as a distinct verbal GCS category in the grid. The motor, verbal and eye responses remain separate inputs.`
   - table: `listitems`
   - itemid: `6735`
   - valueid: `8.0`
@@ -3349,7 +3343,7 @@ match 9:
 
 match 10:
   - decision: `keep`
-  - decision reason: `keep -- intubation retained as its own valid GCS-V category (not merged into V=1); avoids the systematic downward bias of imputing a numeric substitute for an intubated-but-possibly-neurologically-intact patient. Per user decision: GCS is exploded into separate M/V/E channels rather than forcing a single imputed numeric total.`
+  - decision reason: `Keep intubation as a distinct verbal GCS category in the grid. The motor, verbal and eye responses remain separate inputs.`
   - table: `listitems`
   - itemid: `19640`
   - valueid: `15.0`
@@ -3461,7 +3455,7 @@ match 17:
 
 match 18:
   - decision: `keep`
-  - decision reason: `keep -- intubation retained as its own valid GCS-V category (not merged into V=1); avoids the systematic downward bias of imputing a numeric substitute for an intubated-but-possibly-neurologically-intact patient. Per user decision: GCS is exploded into separate M/V/E channels rather than forcing a single imputed numeric total.`
+  - decision reason: `Keep intubation as a distinct verbal GCS category in the grid. The motor, verbal and eye responses remain separate inputs.`
   - table: `listitems`
   - itemid: `19637`
   - valueid: `9.0`
@@ -4274,7 +4268,7 @@ match 2:
 - Target unit: `indicator`
 - Reconstruction type: `treatment_indicator`
 - Mapping status: `source_candidates_found`
-- Notes: `REVISED (P2b policy): samp = binary culture-order flag from a 14-itemid procedureorderitems whitelist (see match decisions below), no forward-fill, no growth/positivity component. Supersedes the original Missing/Negative/Urine/Blood growth-reconstruction attempt earlier in this review -- abandoned after confirming (dictionary/vocab/OMOP cross-check + literature: ricu concept-dict.json, van Doorn et al. PLOS ONE 2024, Fleuren et al.) that AmsterdamUMCdb has no systematic structured or free-text growth/positivity signal. This binary order-flag definition is what feeds the downstream Sepsis-3 suspected-infection window logic (see context.md), matching ricu's own actual aumc samp semantics (also just an order flag) rather than the paper's stated 'detected bacterial growth' wording. RECLASSIFIED (2026-07-10): Reconstruction type changed from 'microbiology' to 'treatment_indicator' -- mechanically identical to abx/sed/ins_ind's point-event handling (any procedureorderitems row in an hour = On, no forward-fill), not a distinct category; this is what lets it flow through the existing extract_treatment_indicator.py pipeline instead of needing bespoke code. Its kept matches are all procedureorderitems rather than the usual drugitems, so it will show up as a flagged cross-table anomaly in parse_manifest_features.py -- expected and harmless, same accepted pattern as ufilt_ind/ins_ind's point-event matches.`
+- Notes: `Set samp to 1 in the hour of any retained culture order from procedureorderitems (14 item IDs). Set it to 0 otherwise. Culture results and antibiotic administration do not enter this indicator.`
 
 match 1:
   - decision: `reject`
@@ -4388,7 +4382,7 @@ match 10:
 
 match 11:
   - decision: `reject`
-  - decision reason: `Superseded by the P2b policy revision -- `samp` is now a pure procedureorderitems order-flag (14-itemid whitelist), not a growth-detection feature, so this free-text Gram-stain comment field (7 admissions total, an incidental documentation habit, not a systematic field) is out of scope. Not because the match itself is wrong, but because the feature it would have served (growth detection) has been retired as unreliable.`
+  - decision reason: `Exclude free-text Gram-stain comments. This field was populated for seven admissions and does not record a culture order.`
   - table: `freetextitems`
   - itemid: `19907`
   - source token: `FREETEXT//19907//1`
@@ -5385,7 +5379,7 @@ match 7:
 - Target unit: `categorical`
 - Reconstruction type: `categorical`
 - Mapping status: `source_candidates_found`
-- Notes: `Revised 2026-07-14: every match below this point up to match 20 is a documentation field that only exists once an ETT/tracheostomy is already in place ("tube depth", "tube route", speaking-valve/cannula accessories) -- there was no category representing "no artificial airway" at all, which matters because categorical features are forward-filled indefinitely (unlike treatment_indicator, which reverts to 0 with no new event). This meant a real extubation had nowhere to register, silently persisting "Endotracheal tube" for the rest of the admission. Found (grid/_check_airway_categories.py) that itemid 8189 "Toedieningsweg" (delivery route) has 16 other valueids never matched at all, overwhelmingly non-invasive O2-delivery methods (nasal cannula, mask, HME, room air, etc.) -- ~570k rows (~64% of this itemid's total volume) previously unused. Added as matches 21-33 below: "No artificial airway (low-flow O2)" (valueids 1,2,3,4,7,8,9,10,11,12,13,14) and a separate "CPAP/NIV" category (valueid 16), since CPAP is a meaningfully different respiratory-support level than plain O2 delivery. valueid 11 "Trach.stoma" (1440 rows) was ambiguous -- checked the pattern across all 96 affected admissions (grid/_check_trach_stoma.py): 47.9% transition to a non-invasive delivery event immediately after (the largest single bucket, though not a majority -- 30.2%/28.1% show a tracheostomy accessory before/after too, so this sometimes reflects transient trach-care events rather than permanent decannulation). Given the plurality signal and the small volume either way, classified as "no artificial airway" -- the safer default since it avoids re-introducing the exact invasive-airway overstatement this fix targets.`
+- Notes: `The hourly mode includes explicit intubation flags, tube documentation and oxygen delivery routes. The two retained entries for item 8189, value 11 contribute different categories (matches 17 and 29). See the airway category notes for tie handling.`
 
 match 1:
   - decision: `keep`
@@ -6032,7 +6026,7 @@ match 2:
 
 match 3:
   - decision: `keep`
-  - decision reason: `AMYLASE (overig) -- accepted alongside bloed/plasma per user policy.`
+  - decision reason: `Include AMYLASE (overig) alongside blood and plasma measurements.`
   - table: `numericitems`
   - itemid: `11987`
   - source token: `LAB//11987//E/l`
@@ -7051,7 +7045,7 @@ match 3:
 
 match 1:
   - decision: `keep`
-  - decision reason: `Midazolam -- kept as the sole reference drug for the rate feature; other benzodiazepines are captured via benzdia_ind instead of attempting a potency-equivalence conversion for the rate.`
+  - decision reason: `Midazolam infusion, the reference rate for order category 65.`
   - table: `drugitems`
   - itemid: `7194`
   - ordercategoryid: `65.0`
@@ -7064,7 +7058,7 @@ match 1:
 
 match 2:
   - decision: `reject`
-  - decision reason: `non-midazolam benzodiazepine -- rate feature simplified to midazolam-only; this drug's presence is still captured via benzdia_ind.`
+  - decision reason: `Use the exposure indicator for this route. Only category 65 supplies an infusion rate.`
   - table: `drugitems`
   - itemid: `6883`
   - ordercategoryid: `29.0`
@@ -7077,7 +7071,7 @@ match 2:
 
 match 3:
   - decision: `reject`
-  - decision reason: `non-midazolam benzodiazepine -- rate feature simplified to midazolam-only; this drug's presence is still captured via benzdia_ind.`
+  - decision reason: `Use the exposure indicator for this route. Only category 65 supplies an infusion rate.`
   - table: `drugitems`
   - itemid: `7165`
   - ordercategoryid: `23.0`
@@ -7090,7 +7084,7 @@ match 3:
 
 match 4:
   - decision: `reject`
-  - decision reason: `non-midazolam benzodiazepine -- rate feature simplified to midazolam-only; this drug's presence is still captured via benzdia_ind.`
+  - decision reason: `Use the exposure indicator for this route. Only category 65 supplies an infusion rate.`
   - table: `drugitems`
   - itemid: `7165`
   - ordercategoryid: `29.0`
@@ -7103,7 +7097,7 @@ match 4:
 
 match 5:
   - decision: `keep`
-  - decision reason: `Lorazepam/Spuitpompen -- revised: histogram validation (dose/duration, converted x2.0) shows this drug's converted rate distribution overlaps Midazolam's real distribution well (both cluster ~0.1-10 mg/h); include in the rate feature rather than indicator-only, per the author's guidance to apply conversions when reasonable and validate via distribution histograms.`
+  - decision reason: `Lorazepam infusion. Rates scaled by 2 overlap the midazolam distribution at approximately 0.1–10 mg/h.`
   - table: `drugitems`
   - itemid: `7165`
   - ordercategoryid: `65.0`
@@ -7116,7 +7110,7 @@ match 5:
 
 match 6:
   - decision: `keep`
-  - decision reason: `Midazolam -- kept as the sole reference drug for the rate feature; other benzodiazepines are captured via benzdia_ind instead of attempting a potency-equivalence conversion for the rate.`
+  - decision reason: `Midazolam exposure. The rate calculation excludes category 23.`
   - table: `drugitems`
   - itemid: `7194`
   - ordercategoryid: `23.0`
@@ -7129,7 +7123,7 @@ match 6:
 
 match 7:
   - decision: `reject`
-  - decision reason: `non-midazolam benzodiazepine -- rate feature simplified to midazolam-only; this drug's presence is still captured via benzdia_ind.`
+  - decision reason: `Use the exposure indicator for this route. Only category 65 supplies an infusion rate.`
   - table: `drugitems`
   - itemid: `7170`
   - ordercategoryid: `29.0`
@@ -7142,7 +7136,7 @@ match 7:
 
 match 8:
   - decision: `keep`
-  - decision reason: `Midazolam -- kept as the sole reference drug for the rate feature; other benzodiazepines are captured via benzdia_ind instead of attempting a potency-equivalence conversion for the rate.`
+  - decision reason: `Midazolam exposure. The rate calculation excludes category 29.`
   - table: `drugitems`
   - itemid: `7194`
   - ordercategoryid: `29.0`
@@ -7155,7 +7149,7 @@ match 8:
 
 match 9:
   - decision: `reject`
-  - decision reason: `non-midazolam benzodiazepine -- rate feature simplified to midazolam-only; this drug's presence is still captured via benzdia_ind.`
+  - decision reason: `Use the exposure indicator for this route. Only category 65 supplies an infusion rate.`
   - table: `drugitems`
   - itemid: `7170`
   - ordercategoryid: `23.0`
@@ -7257,7 +7251,7 @@ match 16:
 
 match 17:
   - decision: `keep`
-  - decision reason: `Diazepam/Spuitpompen -- revised: same validation as match 5 (converted x0.4); n=5 is tiny but the converted values still land within Midazolam's real distribution range. Include in the rate feature.`
+  - decision reason: `Diazepam infusion. All five rates scaled by 0.4 fall within the observed midazolam range.`
   - table: `drugitems`
   - itemid: `7170`
   - ordercategoryid: `65.0`

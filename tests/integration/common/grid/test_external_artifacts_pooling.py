@@ -1,23 +1,8 @@
-"""Integration test for metaicu.common.grid.external_artifacts + the new
-GridDatasetConfig.external_artifacts_dir wiring in both pipelines' build_workflow.py.
+"""Build an AmsterdamUMCdb grid using saved MIMIC-IV scalers and categories.
 
-Builds MIMIC-IV fully first (a real on-disk grid output, exactly like a normal solo run), then
-builds AUMCdb with external_artifacts_dir pointing at MIMIC-IV's output_dir -- exercising the
-actual new code path (loading scalers.pkl/categorical_encoding.csv/feature_schema.json back off
-disk), not a live second PreScaleGrid the way test_grid_build_joint_dataset.py's own tests do.
-
-Tag scenario, deliberately covering every branch build_pooled_external_scalers/
-build_external_vocab has:
-  - hr: direct_numeric, REAL in both -- exercises genuine pooling, hand-checked against
-    pooled_mean_std computed independently in the test.
-  - crp: direct_numeric (log1p), MIMIC-IV only (structural_zero for AUMCdb) -- exercises the
-    "external side fully drives it" case (AUMCdb contributes zero real values).
-  - nor: treatment_rate, REAL in both -- exercises the synthetic_treatment_values approximation
-    feeding the existing pooled_fit_treatment.
-  - abx: treatment_indicator... actually direct_numeric, AUMCdb-only, entirely ABSENT from
-    MIMIC-IV's schema/scalers -- exercises "genuinely new feature -> solo fit, no pooling".
-  - airway: categorical, present in both but with a DIFFERENT category in each -- exercises
-    build_external_vocab's union.
+The fixture covers a shared measurement (hr), a shared treatment rate (nor),
+a MIMIC-IV-only log-transformed feature (crp), and an AmsterdamUMCdb-only
+feature (abx). The cohorts supply distinct airway categories.
 """
 
 from __future__ import annotations
@@ -59,7 +44,7 @@ class ExternalArtifactsPoolingTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         root = Path(cls.tmp.name)
 
-        # --- Build MIMIC-IV solo first: hr + crp + nor + airway (category "A"). ---
+        # Fit the MIMIC-IV scalers and vocabulary first.
         mimic_matches = {
             "hr": {
                 "reconstruction_type": "direct_numeric",
@@ -147,9 +132,7 @@ class ExternalArtifactsPoolingTests(unittest.TestCase):
         finish_mimiciv(cls.mimic_config, mimic_pre_scale)
         cls.mimic_n_train = 1
 
-        # --- Build AUMCdb with external_artifacts_dir pointing at MIMIC-IV's real output. ---
-        # hr + nor shared (real values both sides); crp entirely absent (structural_zero here);
-        # abx is a genuinely new tag MIMIC-IV's schema never had; airway has a DIFFERENT category.
+        # Use the saved MIMIC-IV outputs as external inputs to the AmsterdamUMCdb build.
         aumc_matches = {
             "hr": {
                 "reconstruction_type": "direct_numeric",
@@ -219,10 +202,7 @@ class ExternalArtifactsPoolingTests(unittest.TestCase):
             overwrite=True,
             external_artifacts_dir=cls.mimic_config.output_dir,
         )
-        # Bypass build_pre_scale_grid's raw extraction (no real raw data in this test) by hand-
-        # building the PreScaleGrid and calling write_grid_dataset_outputs's own new orchestration
-        # block directly via a small monkey-injection: simplest is to replicate that block here,
-        # since build_pre_scale_grid requires real raw CSVs.
+        # Provide the pre-scaling fixture directly to bypass raw CSV extraction.
         from metaicu.aumcdb.grid.build.build_workflow import finish_grid_dataset
         from metaicu.common.grid.impute import (
             capture_presence_mask,
@@ -317,18 +297,13 @@ class ExternalArtifactsPoolingTests(unittest.TestCase):
         )
         self.assertAlmostEqual(self.aumc_scalers["hr"]["mean"], expected_mean)
         self.assertAlmostEqual(self.aumc_scalers["hr"]["std"], expected_std)
-        # Sanity: pooled value must lie strictly between AUMCdb's own raw mean and MIMIC's own
-        # mean -- proves BOTH sides actually contributed, not one silently overriding the other.
+        # Both cohorts contribute to the pooled mean.
         lo, hi = sorted((float(self.aumc_hr.mean()), mimic_hr_scaler["mean"]))
         self.assertTrue(lo < self.aumc_scalers["hr"]["mean"] < hi)
 
     def test_crp_structural_zero_for_aumcdb_is_padded_but_not_pooled(self) -> None:
-        # AUMCdb has zero real crp values (padded structural_zero) -- scale_grid/
-        # scale_static_features skip a structural_zero tag unconditionally regardless of
-        # external_scalers (pre-existing behavior, unrelated to this feature), so crp correctly
-        # gets NO scaler entry at all in AUMCdb's own scalers.pkl -- computing one would be
-        # discarded work, per build_pooled_external_scalers' own structural_zero skip. What DOES
-        # matter is that the column exists (from padding) and is genuinely empty/unobserved.
+        # AmsterdamUMCdb has no CRP measurements. The padded column must be
+        # unobserved and must have no local scaler.
         self.assertNotIn("crp", self.external_scalers)
         self.assertNotIn("crp", self.aumc_scalers)
         shard = pl.concat(
@@ -348,8 +323,7 @@ class ExternalArtifactsPoolingTests(unittest.TestCase):
     ) -> None:
         self.assertEqual(self.aumc_scalers["nor"]["type"], "treatment")
         self.assertIsNotNone(self.aumc_scalers["nor"]["transformer"])
-        # Applying it to values spanning both cohorts' real ranges should give varied, valid
-        # [0,1]-ish uniform-quantile outputs -- not a degenerate constant.
+        # Check that values spanning both cohorts yield distinct quantiles.
         qt = self.aumc_scalers["nor"]["transformer"]
         sample = np.concatenate([self.aumc_nor, self.mimic_nor])
         transformed = qt.transform(sample[sample > 0].reshape(-1, 1)).ravel()

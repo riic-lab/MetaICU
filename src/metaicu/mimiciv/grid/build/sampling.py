@@ -1,11 +1,7 @@
-"""
-ICU-stay subsampling for bounded test runs -- mirrors AUMC_grid_pipeline/grid/sampling.py's
-role and interface (get_admission_ids returns a concrete set of admissionids for a bounded
-run, or None meaning "no restriction, full population"), adapted to MIMIC-IV's icustays.
+"""Select admissions before extraction and apply cohort criteria after aggregation.
 
-Valid-LOS filter: true_los_hours not null and > 0 (same cheap floor AUMC used) -- the real
-iCareFM inclusion criteria (LOS>=4h, >=4 measurements, max gap<=48h) needs extracted data and
-runs later via apply_inclusion_criteria, same division of labor as AUMC's module.
+A positive length of stay is required for extraction. Measurement counts
+and observation gaps are evaluated on the hourly numeric grid.
 """
 
 import logging
@@ -19,9 +15,7 @@ log = logging.getLogger(__name__)
 
 
 def load_valid_admissions(raw_data_dir):
-    """Full icustays-joined frame (grid.raw_csv.load_admissions -- admissionid=stay_id,
-    subject_id, hadm_id, intime, true_los_hours, demographic columns), restricted to stays
-    with a valid (non-null, positive) LOS."""
+    """Load ICU stays with a known, positive length of stay and stay_id as admissionid."""
     df = load_admissions(raw_data_dir)
     df = df.filter(df["true_los_hours"].is_not_null() & (df["true_los_hours"] > 0))
     log.info(f"stays with valid LOS: {df.height}")
@@ -29,8 +23,9 @@ def load_valid_admissions(raw_data_dir):
 
 
 def get_admission_ids(raw_data_dir, sample_size=None, seed=42, admission_ids_file=None):
-    """Precedence: admission_ids_file > sample_size > None (full population).
-    admission_ids_file: a text file with one stay_id per line."""
+    """Use one ICU stay ID per line from admission_ids_file if supplied.
+    Otherwise sample by size, or return None for the full cohort.
+    """
     valid = load_valid_admissions(raw_data_dir)
     valid_ids = set(valid["admissionid"].to_list())
 
@@ -65,7 +60,7 @@ def get_admission_ids(raw_data_dir, sample_size=None, seed=42, admission_ids_fil
     return None
 
 
-# iCareFM A.2.2 inclusion criteria defaults, same as AUMC_grid_pipeline/grid/sampling.py
+# Default iCareFM cohort criteria (A.2.2).
 MIN_LOS_HOURS = 4.0
 MIN_MEASUREMENTS = 4
 MAX_GAP_HOURS = 48.0
@@ -86,11 +81,11 @@ def apply_inclusion_criteria(
     min_measurements=MIN_MEASUREMENTS,
     max_gap_hours=MAX_GAP_HOURS,
 ):
-    """Same iCareFM A.2.2 criteria as AUMC's version -- "measurements" means
-    direct_numeric/derived_output_rate hours only. admissions: DataFrame with
-    admissionid/true_los_hours (already valid-LOS>0 filtered by load_valid_admissions).
-    numeric_long: from grid.extract_numeric.extract_numeric_categorical -- must be extracted
-    BEFORE calling this. matches: tag -> info dict from grid.manifest.parse_manifest()."""
+    """Apply the iCareFM inclusion criteria before assigning dataset splits.
+
+    Count measurements and gaps using direct_numeric and derived_output_rate
+    hours only. Categorical scores and treatment records do not count.
+    """
     numeric_lab_tags = {
         t
         for t, v in matches.items()
